@@ -81,10 +81,11 @@ namespace DigitalRuby.IPBanCore
 
         private void UpdateLogFiles(IPBanConfig newConfig)
         {
-            // remove existing log files that are no longer in config
+            // remove existing log files that are no longer in config, or whose config entries no longer match this platform
+            // (e.g. PlatformRegex changed to disable the entry), otherwise the old scanner keeps parsing until a restart
             foreach (var file in logsToParse.ToArray())
             {
-                if (newConfig.LogFilesToParse.FirstOrDefault(f => f.PathsAndMasks.Contains(file.PathAndMask)) is null)
+                if (newConfig.LogFilesToParse.FirstOrDefault(f => f.PathsAndMasks.Contains(file.PathAndMask) && PlatformMatches(f)) is null)
                 {
                     file.Dispose();
                     logsToParse.Remove(file);
@@ -139,11 +140,7 @@ namespace DigitalRuby.IPBanCore
                         }
 
                         // make sure we match the platform before potentially making a new log file scanner
-                        var regexToMatch = newFile.PlatformRegex?.ToString()?.Trim();
-                        var regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-                        bool platformMatches = !string.IsNullOrWhiteSpace(regexToMatch) &&
-                            (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions) ||
-                            Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions));
+                        bool platformMatches = PlatformMatches(newFile);
 
                         if (existingScanner is null && platformMatches)
                         {
@@ -158,6 +155,15 @@ namespace DigitalRuby.IPBanCore
                     }
                 }
             }
+        }
+
+        private static bool PlatformMatches(IPBanLogFileToParse file)
+        {
+            var regexToMatch = file.PlatformRegex?.ToString()?.Trim();
+            var regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            return !string.IsNullOrWhiteSpace(regexToMatch) &&
+                (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions) ||
+                Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions));
         }
     }
 }
