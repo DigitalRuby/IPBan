@@ -141,10 +141,12 @@ try {
     $seen = @()
     $ipbanLog = Join-Path $IPBanFolder 'logfile.txt'
     if (Test-Path $ipbanLog) {
-        $seen = @(Get-Content $ipbanLog -Tail 20000 | Where-Object { $_ -match "address: $esc," -and $_ -match 'Login failure' })
+        $seen = @(Get-Content $ipbanLog -Tail 20000 | Where-Object { $_ -match "Login failure: $esc, " })
     }
-    $sources = @($seen | ForEach-Object { if ($_ -match 'source: ([^,]+)') { $Matches[1].Trim() } } | Sort-Object -Unique)
-    $users   = @($seen | ForEach-Object { if ($_ -match 'user name: ([^,]*),') { $Matches[1].Trim() } } | Where-Object { $_ } | Sort-Object -Unique)
+    $sources = @($seen | ForEach-Object { if ($_ -match "Login failure: $esc, [^,]*, ([^,]+), ") { $Matches[1].Trim() } } | Sort-Object -Unique)
+    $users   = @($seen | ForEach-Object { if ($_ -match "Login failure: $esc, ([^,]*), ") { $Matches[1].Trim() } } | Where-Object { $_ } | Sort-Object -Unique)
+    $failCount = ($seen | ForEach-Object { if ($_ -match "Login failure: $esc, [^,]*, [^,]+, (\d+),") { [int]$Matches[1] } } | Measure-Object -Maximum).Maximum
+    if (-not $failCount) { $failCount = $seen.Count }
 
     # raw log entries: Windows event log messages that mention the ip (last 2 hours), else IPBan's own lines
     $entries = @()
@@ -163,7 +165,7 @@ try {
         $body = @(
             "Time:     $time"
             "IP:       $ipInfo"
-            "Failures: $($seen.Count) ($src)"
+            "Failures: $failCount ($src)"
             "Interval: $(if ($IntervalSecs) { "$IntervalSecs seconds" } else { '-' })"
             "Blocked:  $blocked"
             "Users:    $(if ($users) { ($users | Select-Object -First 10) -join ', ' } else { '-' })"
@@ -215,7 +217,7 @@ try {
             $smtp.Send($msg)
         }
     }
-    Write-AlertLog "SENT $Action $ipInfo via $Transport failures=$($seen.Count) src=$src$(if ($Test) { ' TEST' })"
+    Write-AlertLog "SENT $Action $ipInfo via $Transport failures=$failCount src=$src$(if ($Test) { ' TEST' })"
 } catch {
     Write-AlertLog "ERROR $Action $Ip : $($_.Exception.Message)"
 }
