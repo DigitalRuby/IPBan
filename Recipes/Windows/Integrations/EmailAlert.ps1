@@ -1,12 +1,16 @@
-# E-mail alert for every IPBan ban and unban, in the style of CSF/lfd on Linux:
+# Alert for every IPBan ban and unban, in the style of CSF/lfd on Linux:
 #   Subject: ipban on <host>: blocked 1.2.3.4 (CN/China/host.example.net)
 #   Body:    Time, IP, Failures (source), Interval, Blocked, user names tried, and the matching log entries.
+# Delivery: SMTP (any server), a pickup folder (e.g. the IIS SMTP service), or a webhook (Slack, Teams, Discord, JSON).
 #
 # Setup (ipban.config, appSettings). Pass ONLY the ip address: user names and log text come from attackers and
 # should never be placed on a command line. This script looks them up itself in IPBan's logfile.txt and in the
 # Windows event log.
 #   <add key="ProcessToRunOnBan"   value="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe|-NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;C:\Program Files\IPBan\EmailAlert.ps1&quot; -Action ban -Ip ###IPADDRESS###"/>
 #   <add key="ProcessToRunOnUnban" value="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe|-NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;C:\Program Files\IPBan\EmailAlert.ps1&quot; -Action unban -Ip ###IPADDRESS###"/>
+#
+# Ban time and interval are read from BanTime and ExpireTime in ipban.config (and ipban.override.config), so the
+# alert always matches the running policy, including escalating ban times and permanent bans.
 #
 # Test once by hand (subject gets a [TEST] prefix):
 #   powershell -File EmailAlert.ps1 -Action ban -Ip 192.0.2.1 -Test
@@ -20,20 +24,33 @@ param(
 )
 
 # ---- settings -------------------------------------------------------------------------------------------------
-$SmtpServer   = 'smtp.example.com'
-$SmtpPort     = 587
-$SmtpUseSsl   = $true                      # STARTTLS on 587, implicit TLS is not supported by System.Net.Mail
-$SmtpUser     = ''                         # empty = no authentication
-$SmtpPassword = $env:IPBAN_SMTP_PASSWORD   # or read from a file only SYSTEM and Administrators can read
-$MailFrom     = 'ipban@example.com'
-$MailFromName = "ipban on $env:COMPUTERNAME"
-$MailTo       = 'security@example.com'     # several: 'a@example.com,b@example.com'
-$HostLabel    = [System.Net.Dns]::GetHostEntry('').HostName
-$BanTimeText  = '1 day'                    # describe your BanTime setting
-$IntervalSecs = 86400                      # your ExpireTime setting, in seconds
-$MaxPerHour   = 60                         # flood cap: above this many mails per hour, alerts are only logged
-$CountryLookup = $false                    # true = look up the country at ipinfo.io (sends the ip to that service)
-$IPBanLog     = Join-Path $env:ProgramFiles 'IPBan\logfile.txt'
+$Transport     = 'Smtp'                     # Smtp | Pickup | Webhook
+
+# Smtp
+$SmtpServer    = 'smtp.example.com'
+$SmtpPort      = 587
+$SmtpUseSsl    = $true                      # STARTTLS; System.Net.Mail does not support implicit TLS (465)
+$SmtpUser      = ''                         # empty = no authentication
+$SmtpPassword  = $env:IPBAN_SMTP_PASSWORD   # or read it from a file only SYSTEM and Administrators can read
+
+# Pickup: write the message as an .eml file into a folder a local mail service picks up (IIS SMTP service, etc.)
+$PickupDirectory = 'C:\inetpub\mailroot\Pickup'
+
+# Webhook: POST the alert to a url
+$WebhookUrl    = ''
+$WebhookFormat = 'json'                     # slack | teams | discord | json ({"subject":..,"text":..,"action":..,"ip":..})
+
+# Mail addresses (Smtp and Pickup)
+$MailFrom      = 'ipban@example.com'
+$MailFromName  = "ipban on $env:COMPUTERNAME"
+$MailTo        = 'security@example.com'     # several: 'a@example.com,b@example.com'
+
+$HostLabel     = ''                         # empty = this machine's DNS name
+$IPBanFolder   = Join-Path $env:ProgramFiles 'IPBan'
+$BanTimeText   = ''                         # empty = read BanTime from ipban.config
+$IntervalSecs  = 0                          # 0 = read ExpireTime from ipban.config
+$MaxPerHour    = 60                         # flood cap: above this many alerts per hour, they are only logged
+$CountryLookup = $false                     # true = look up the country at ipinfo.io (sends the ip to that service)
 # ----------------------------------------------------------------------------------------------------------------
 
 $ErrorActionPreference = 'Stop'
@@ -42,16 +59,62 @@ function Write-AlertLog([string] $msg) {
     try { Add-Content -Path $alertLog -Value ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $msg) } catch { }
 }
 
+# value of an appSetting, ipban.override.config wins over ipban.config
+function Get-IPBanSetting([string] $key) {
+    $val = $null
+    foreach ($f in 'ipban.config', 'ipban.override.config') {
+        try {
+            $p = Join-Path $IPBanFolder $f
+            if (Test-Path $p) {
+                $n = ([xml](Get-Content $p -Raw)).SelectSingleNode("//appSettings/add[@key='$key']")
+                if ($n -and $n.value) { $val = $n.value }
+            }
+        } catch { }
+    }
+    return $val
+}
+
+# IPBan time span DD:HH:MM:SS -> "7 days", "1 day 12 hours", "30 minutes"; 00:00:00:00 = maximum ("permanent")
+function Format-IPBanSpan([string] $s) {
+    $p = $s.Trim().Split(':')
+    if ($p.Count -ne 4) { return $s.Trim() }
+    $d, $h, $m, $sec = [int]$p[0], [int]$p[1], [int]$p[2], [int]$p[3]
+    if ($d + $h + $m + $sec -eq 0) { return 'permanent' }
+    $parts = @()
+    if ($d)   { $parts += "$d day$(if ($d -ne 1) { 's' })" }
+    if ($h)   { $parts += "$h hour$(if ($h -ne 1) { 's' })" }
+    if ($m)   { $parts += "$m minute$(if ($m -ne 1) { 's' })" }
+    if ($sec) { $parts += "$sec second$(if ($sec -ne 1) { 's' })" }
+    return ($parts -join ' ')
+}
+function Get-IPBanSpanSeconds([string] $s) {
+    $p = $s.Trim().Split(':')
+    if ($p.Count -ne 4) { return 0 }
+    return ((([int]$p[0] * 24 + [int]$p[1]) * 60 + [int]$p[2]) * 60 + [int]$p[3])
+}
+
 try {
     $addr = $null
     if (-not [System.Net.IPAddress]::TryParse($Ip, [ref] $addr)) { Write-AlertLog "ignored invalid ip '$Ip'"; exit 0 }
     $Ip = $addr.ToString()
+    if (-not $HostLabel) { try { $HostLabel = [System.Net.Dns]::GetHostEntry('').HostName } catch { $HostLabel = $env:COMPUTERNAME } }
 
     if (-not $Test -and (Test-Path $alertLog)) {
         $since = (Get-Date).AddHours(-1)
         $sent = @(Get-Content $alertLog -Tail 500 | Where-Object { $_ -match '^(\S+ \S+) SENT ' -and [datetime]$Matches[1] -gt $since }).Count
         if ($sent -ge $MaxPerHour) { Write-AlertLog "SKIPPED (flood cap $MaxPerHour/h) $Action $Ip"; exit 0 }
     }
+
+    # ban policy from ipban.config
+    if (-not $BanTimeText) {
+        $bt = Get-IPBanSetting 'BanTime'
+        if ($bt) {
+            $spans = @($bt.Split(',') | Where-Object { $_.Trim() } | ForEach-Object { Format-IPBanSpan $_ })
+            $BanTimeText = if ($spans.Count -gt 1) { 'escalating: ' + ($spans -join ', then ') } else { $spans[0] }
+        } else { $BanTimeText = 'see BanTime in ipban.config' }
+    }
+    if (-not $IntervalSecs) { $et = Get-IPBanSetting 'ExpireTime'; if ($et) { $IntervalSecs = Get-IPBanSpanSeconds $et } }
+    $blocked = if ($BanTimeText -eq 'permanent') { 'Permanent Block' } else { "Temporary Block ($BanTimeText)" }
 
     # (CC/Country/reverse dns), like CSF's CC_LOOKUPS
     $cc = '-'; $country = '-'; $rdns = '-'
@@ -70,8 +133,9 @@ try {
     # failed logins IPBan recorded for this ip
     $esc = [regex]::Escape($Ip)
     $seen = @()
-    if (Test-Path $IPBanLog) {
-        $seen = @(Get-Content $IPBanLog -Tail 20000 | Where-Object { $_ -match "address: $esc," -and $_ -match 'Login failure' })
+    $ipbanLog = Join-Path $IPBanFolder 'logfile.txt'
+    if (Test-Path $ipbanLog) {
+        $seen = @(Get-Content $ipbanLog -Tail 20000 | Where-Object { $_ -match "address: $esc," -and $_ -match 'Login failure' })
     }
     $sources = @($seen | ForEach-Object { if ($_ -match 'source: ([^,]+)') { $Matches[1].Trim() } } | Sort-Object -Unique)
     $users   = @($seen | ForEach-Object { if ($_ -match 'user name: ([^,]*),') { $Matches[1].Trim() } } | Where-Object { $_ } | Sort-Object -Unique)
@@ -94,8 +158,8 @@ try {
             "Time:     $time"
             "IP:       $ipInfo"
             "Failures: $($seen.Count) ($src)"
-            "Interval: $IntervalSecs seconds"
-            "Blocked:  Temporary Block for $BanTimeText"
+            "Interval: $(if ($IntervalSecs) { "$IntervalSecs seconds" } else { '-' })"
+            "Blocked:  $blocked"
             "Users:    $(if ($users) { ($users | Select-Object -First 10) -join ', ' } else { '-' })"
             ''
             'Log entries:'
@@ -110,19 +174,42 @@ try {
         )
     }
     if ($Test) { $subject = "[TEST] $subject" }
+    $text = ($body -join "`r`n")
 
-    $msg = New-Object System.Net.Mail.MailMessage
-    $msg.From = New-Object System.Net.Mail.MailAddress($MailFrom, $MailFromName)
-    foreach ($r in ($MailTo -split ',')) { if ($r.Trim()) { $msg.To.Add($r.Trim()) } }
-    $msg.Subject = $subject
-    $msg.Body = ($body -join "`r`n")
-    $msg.BodyEncoding = [System.Text.Encoding]::UTF8
-    $smtp = New-Object System.Net.Mail.SmtpClient($SmtpServer, $SmtpPort)
-    $smtp.EnableSsl = $SmtpUseSsl
-    if ($SmtpUser) { $smtp.Credentials = New-Object System.Net.NetworkCredential($SmtpUser, $SmtpPassword) }
-    $smtp.Timeout = 20000
-    $smtp.Send($msg)
-    Write-AlertLog "SENT $Action $ipInfo failures=$($seen.Count) src=$src$(if ($Test) { ' TEST' })"
+    switch ($Transport) {
+        'Webhook' {
+            if (-not $WebhookUrl) { throw 'WebhookUrl is empty' }
+            $plain = "$subject`n$($text -replace "`r", '')"
+            $payload = switch ($WebhookFormat) {
+                'slack'   { @{ text = $plain } }
+                'teams'   { @{ title = $subject; text = ($text -replace "`r`n", "<br>") } }
+                'discord' { @{ content = if ($plain.Length -gt 1990) { $plain.Substring(0, 1990) } else { $plain } } }
+                default   { @{ subject = $subject; text = $text; action = $Action; ip = $Ip; host = $HostLabel } }
+            }
+            Invoke-RestMethod -Uri $WebhookUrl -Method Post -ContentType 'application/json; charset=utf-8' -TimeoutSec 20 -UseBasicParsing `
+                -Body ([System.Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Compress))) | Out-Null
+        }
+        default {
+            $msg = New-Object System.Net.Mail.MailMessage
+            $msg.From = New-Object System.Net.Mail.MailAddress($MailFrom, $MailFromName)
+            foreach ($r in ($MailTo -split ',')) { if ($r.Trim()) { $msg.To.Add($r.Trim()) } }
+            $msg.Subject = $subject
+            $msg.Body = $text
+            $msg.BodyEncoding = [System.Text.Encoding]::UTF8
+            if ($Transport -eq 'Pickup') {
+                $smtp = New-Object System.Net.Mail.SmtpClient
+                $smtp.DeliveryMethod = [System.Net.Mail.SmtpDeliveryMethod]::SpecifiedPickupDirectory
+                $smtp.PickupDirectoryLocation = $PickupDirectory
+            } else {
+                $smtp = New-Object System.Net.Mail.SmtpClient($SmtpServer, $SmtpPort)
+                $smtp.EnableSsl = $SmtpUseSsl
+                if ($SmtpUser) { $smtp.Credentials = New-Object System.Net.NetworkCredential($SmtpUser, $SmtpPassword) }
+                $smtp.Timeout = 20000
+            }
+            $smtp.Send($msg)
+        }
+    }
+    Write-AlertLog "SENT $Action $ipInfo via $Transport failures=$($seen.Count) src=$src$(if ($Test) { ' TEST' })"
 } catch {
     Write-AlertLog "ERROR $Action $Ip : $($_.Exception.Message)"
 }
