@@ -9,6 +9,9 @@
 #   <add key="ProcessToRunOnBan"   value="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe|-NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;C:\Program Files\IPBan\EmailAlert.ps1&quot; -Action ban -Ip ###IPADDRESS###"/>
 #   <add key="ProcessToRunOnUnban" value="C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe|-NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;C:\Program Files\IPBan\EmailAlert.ps1&quot; -Action unban -Ip ###IPADDRESS###"/>
 #
+# No alerts at all: leave ProcessToRunOnBan / ProcessToRunOnUnban empty (the IPBan default). Only ban alerts or only
+# unban alerts: set $AlertOnBan / $AlertOnUnban below (or simply configure only one of the two keys).
+#
 # Ban time and interval are read from BanTime and ExpireTime in ipban.config (and ipban.override.config), so the
 # alert always matches the running policy, including escalating ban times and permanent bans.
 #
@@ -24,6 +27,8 @@ param(
 )
 
 # ---- settings -------------------------------------------------------------------------------------------------
+$AlertOnBan    = $true                      # $false = no alert when an ip is banned
+$AlertOnUnban  = $true                      # $false = no alert when an ip is unbanned
 $Transport     = 'Smtp'                     # Smtp | Pickup | Webhook
 
 # Smtp
@@ -97,6 +102,7 @@ try {
     $addr = $null
     if (-not [System.Net.IPAddress]::TryParse($Ip, [ref] $addr)) { Write-AlertLog "ignored invalid ip '$Ip'"; exit 0 }
     $Ip = $addr.ToString()
+    if (($Action -eq 'ban' -and -not $AlertOnBan) -or ($Action -eq 'unban' -and -not $AlertOnUnban)) { exit 0 }
     if (-not $HostLabel) { try { $HostLabel = [System.Net.Dns]::GetHostEntry('').HostName } catch { $HostLabel = $env:COMPUTERNAME } }
 
     if (-not $Test -and (Test-Path $alertLog)) {
