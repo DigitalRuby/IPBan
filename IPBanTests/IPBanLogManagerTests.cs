@@ -42,6 +42,8 @@ namespace DigitalRuby.IPBanTests
     [TestFixture]
     public sealed class IPBanLogManagerTests
     {
+        private const string noPlatformRegex = "^NoSuchPlatform$";
+
         private IPBanService service;
         private string tempDir;
 
@@ -69,7 +71,10 @@ namespace DigitalRuby.IPBanTests
 
         private string PathInTemp(string fileName) => Path.Combine(tempDir, fileName).Replace('\\', '/');
 
-        private async Task ApplyLogFilesAsync(params (string id, string source, string pathAndMask)[] entries)
+        private Task ApplyLogFilesAsync(params (string id, string source, string pathAndMask)[] entries) =>
+            ApplyLogFilesAsync(entries.Select(e => (e.id, e.source, e.pathAndMask, ".")).ToArray());
+
+        private async Task ApplyLogFilesAsync(params (string id, string source, string pathAndMask, string platformRegex)[] entries)
         {
             XmlDocument doc = new();
             doc.LoadXml(service.Config.Xml);
@@ -77,7 +82,7 @@ namespace DigitalRuby.IPBanTests
             ClassicAssert.IsNotNull(logFilesNode);
             logFilesNode.RemoveAll();
 
-            foreach (var (id, source, pathAndMask) in entries)
+            foreach (var (id, source, pathAndMask, platformRegex) in entries)
             {
                 var logFile = doc.CreateElement("LogFile");
                 void Add(string name, string val)
@@ -93,7 +98,7 @@ namespace DigitalRuby.IPBanTests
                 Add("Source", source);
                 Add("PathAndMask", pathAndMask);
                 Add("FailedLoginRegex", @"(?<ipaddress>\d+\.\d+\.\d+\.\d+)");
-                Add("PlatformRegex", ".");
+                Add("PlatformRegex", platformRegex);
                 Add("PingInterval", "0");
                 Add("MaxFileSize", "0");
                 Add("FailedLoginThreshold", "0");
@@ -274,6 +279,56 @@ namespace DigitalRuby.IPBanTests
             var scanner = manager.LogFilesToParse.Single(s => s.PathAndMask == path);
             ClassicAssert.AreEqual("recipea", scanner.Id);
             ClassicAssert.IsTrue(scanner is IPBanLogFileScanner lf && lf.Source == "SourceB");
+        }
+
+        [TestCase(null)]
+        [TestCase("RecipeA")]
+        public async Task PlatformNoLongerMatches_RemovesScanner(string id)
+        {
+            string path = PathInTemp("platform.log");
+            File.WriteAllText(path, string.Empty);
+
+            await ApplyLogFilesAsync((id, "SourceA", path, "."));
+            var manager = GetLogManager();
+            ClassicAssert.AreEqual(1, manager.LogFilesToParse.Count(s => s.PathAndMask == path), "scanner should exist when the platform matches");
+
+            // disable the entry by changing its platform regex, the running scanner must be removed
+            await ApplyLogFilesAsync((id, "SourceA", path, noPlatformRegex));
+            ClassicAssert.AreEqual(0, manager.LogFilesToParse.Count(s => s.PathAndMask == path), "scanner should be removed when the platform no longer matches");
+
+            // enable the entry again, a new scanner must be added
+            await ApplyLogFilesAsync((id, "SourceA", path, "."));
+            ClassicAssert.AreEqual(1, manager.LogFilesToParse.Count(s => s.PathAndMask == path), "scanner should be added again when the platform matches");
+        }
+
+        [TestCase(null)]
+        [TestCase("RecipeA")]
+        public async Task AnotherEntryForSamePathMatchesPlatform_KeepsScanner(string id)
+        {
+            string path = PathInTemp("platformshared.log");
+            File.WriteAllText(path, string.Empty);
+
+            await ApplyLogFilesAsync((id, "SourceA", path, "."));
+            var manager = GetLogManager();
+            var first = manager.LogFilesToParse.Single(s => s.PathAndMask == path);
+
+            // add a second entry for the same path that does not match this platform, the scanner from the first entry must stay
+            await ApplyLogFilesAsync((id, "SourceA", path, "."), (id, "SourceA", path, noPlatformRegex));
+            ClassicAssert.AreSame(first, manager.LogFilesToParse.Single(s => s.PathAndMask == path));
+        }
+
+        [Test]
+        public async Task WithIds_PlatformNoLongerMatches_RemovesOnlyThatScanner()
+        {
+            string path = PathInTemp("platformids.log");
+            File.WriteAllText(path, string.Empty);
+
+            await ApplyLogFilesAsync(("RecipeA", "SourceA", path, "."), ("RecipeB", "SourceB", path, "."));
+            var manager = GetLogManager();
+            ClassicAssert.AreEqual(2, manager.LogFilesToParse.Count(s => s.PathAndMask == path));
+
+            await ApplyLogFilesAsync(("RecipeA", "SourceA", path, noPlatformRegex), ("RecipeB", "SourceB", path, "."));
+            ClassicAssert.AreEqual("RecipeB", manager.LogFilesToParse.Single(s => s.PathAndMask == path).Id);
         }
     }
 }

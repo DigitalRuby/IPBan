@@ -81,7 +81,9 @@ namespace DigitalRuby.IPBanCore
 
         private void UpdateLogFiles(IPBanConfig newConfig)
         {
-            // remove existing scanners that are no longer represented in config (by id+path when id is set, otherwise by path)
+            // remove existing scanners that are no longer represented in config (by id+path when id is set, otherwise by path),
+            // or whose config entries no longer match this platform (e.g. PlatformRegex changed to disable the entry),
+            // otherwise the old scanner keeps parsing until a restart
             foreach (var file in logsToParse.ToArray())
             {
                 bool stillConfigured;
@@ -90,13 +92,15 @@ namespace DigitalRuby.IPBanCore
                     stillConfigured = newConfig.LogFilesToParse.Any(f =>
                         !string.IsNullOrWhiteSpace(f.Id) &&
                         f.Id.Equals(file.Id, StringComparison.OrdinalIgnoreCase) &&
-                        f.PathsAndMasks.Contains(file.PathAndMask));
+                        f.PathsAndMasks.Contains(file.PathAndMask) &&
+                        PlatformMatches(f));
                 }
                 else
                 {
                     stillConfigured = newConfig.LogFilesToParse.Any(f =>
                         string.IsNullOrWhiteSpace(f.Id) &&
-                        f.PathsAndMasks.Contains(file.PathAndMask));
+                        f.PathsAndMasks.Contains(file.PathAndMask) &&
+                        PlatformMatches(f));
                 }
 
                 if (!stillConfigured)
@@ -170,11 +174,7 @@ namespace DigitalRuby.IPBanCore
                         }
 
                         // make sure we match the platform before potentially making a new log file scanner
-                        var regexToMatch = newFile.PlatformRegex?.ToString()?.Trim();
-                        var regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-                        bool platformMatches = !string.IsNullOrWhiteSpace(regexToMatch) &&
-                            (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions, RegexUtility.MatchTimeout) ||
-                            Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions, RegexUtility.MatchTimeout));
+                        bool platformMatches = PlatformMatches(newFile);
 
                         if (existingScanner is null && platformMatches)
                         {
@@ -189,6 +189,15 @@ namespace DigitalRuby.IPBanCore
                     }
                 }
             }
+        }
+
+        private static bool PlatformMatches(IPBanLogFileToParse file)
+        {
+            var regexToMatch = file.PlatformRegex?.ToString()?.Trim();
+            var regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            return !string.IsNullOrWhiteSpace(regexToMatch) &&
+                (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions, RegexUtility.MatchTimeout) ||
+                Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions, RegexUtility.MatchTimeout));
         }
     }
 }
