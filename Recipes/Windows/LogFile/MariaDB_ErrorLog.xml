@@ -1,0 +1,28 @@
+<!--
+	MariaDB / MySQL failed logins from the server error log, Windows.
+	The built-in MySQL_Failed group reads the Windows event log, but MariaDB on Windows writes
+	"Access denied" only to its error log (<datadir>\<hostname>.err), so those attempts are never seen.
+	Adjust PathAndMask to your datadir. Example line (MariaDB 10.11 / 11.4):
+	2026-12-01  6:46:46 77 [Warning] Access denied for user 'root'@'35.210.42.189' (using password: NO)
+	Failed logins are only logged with log_warnings >= 2 (the default, checked on MariaDB 11.4).
+-->
+<LogFile>
+	<Source>MySQL</Source>
+	<PathAndMask>
+		C:/Program Files/MariaDB */data/*.err
+		C:/ProgramData/MySQL/MySQL Server */Data/*.err
+		C:/Program Files (x86)/Plesk/Databases/MySQL/Data/*.err
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^.*\[Warning\]\s+(?<log>Access\sdenied\sfor\suser)\s'(?<username>[^']*)'@'(?<ipaddress>[^']+)'.*$
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<SuccessfulLoginRegexTimestampFormat></SuccessfulLoginRegexTimestampFormat>
+	<PlatformRegex>Windows</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>
