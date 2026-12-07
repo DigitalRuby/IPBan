@@ -604,6 +604,12 @@ public class IPBanLinuxFirewallNFTables : IPBanBaseFirewall
             sw.WriteLine($"destroy table inet {tableName}");
             sw.WriteLine($"add table inet {tableName}");
             sw.WriteLine($"add chain inet {tableName} {chainName} {{ type filter hook input priority -1; }}");
+
+            // accept replies to connections this machine initiated (dns, https, license checks, agents, etc.),
+            // otherwise block rules (especially inverted country/port blocks) drop the return traffic.
+            // only reply direction is accepted, so inbound connections from newly banned ips are still cut off.
+            // block rules are appended after this rule, allow rules are inserted before it.
+            sw.WriteLine($"add rule inet {tableName} {chainName} ct state established,related ct direction reply accept");
         }
         RunNftStream(ms, null, "-f", "-");
     }
