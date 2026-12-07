@@ -1,0 +1,3 @@
+# generated resource designer emits an undocumented public constructor, regenerated on every resx change
+[*.Designer.cs]
+dotnet_diagnostic.CS1591.severity = none
