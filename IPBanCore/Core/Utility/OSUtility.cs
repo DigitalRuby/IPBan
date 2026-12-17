@@ -878,15 +878,19 @@ namespace DigitalRuby.IPBanCore
                     };
 
                     process.Start();
-                    if (!process.WaitForExit(timeoutMilliseconds))
+
+                    // drain both pipes while the process runs, a chatty process (i.e. dism progress)
+                    // otherwise fills the pipe buffer, blocks on write and never exits
+                    var stdOutTask = process.StandardOutput.ReadToEndAsync();
+                    var stdErrTask = process.StandardError.ReadToEndAsync();
+                    if (!process.WaitForExit(timeoutMilliseconds < 1 ? Timeout.Infinite : timeoutMilliseconds))
                     {
                         output.Append("Terminating process due to timeout");
-                        process.Kill();
+                        process.Kill(true);
+                        process.WaitForExit(); // kill is async, ExitCode throws until the process is gone
                     }
-                    string stdOut = process.StandardOutput.ReadToEnd();
-                    string stdErr = process.StandardError.ReadToEnd();
-                    output.Append(stdOut);
-                    output.Append(stdErr);
+                    output.Append(stdOutTask.GetAwaiter().GetResult());
+                    output.Append(stdErrTask.GetAwaiter().GetResult());
                     _exitCode = process.ExitCode;
                     if (allowedExitCodes.Length != 0 && Array.IndexOf(allowedExitCodes, process.ExitCode) < 0)
                     {
