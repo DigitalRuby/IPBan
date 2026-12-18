@@ -3,10 +3,16 @@ https://learn.microsoft.com/en-us/iis/extensions/advanced-logging-module/advance
 
 *NOTE* If you've setup iis to log in local time, change the timestamp_utc group in the regex to just timestamp.
 
+Failed matches any method returning 404 with no username and no referer. The query string may be anything,
+so sites behind Application Request Routing (ARR), which append X-ARR-CACHE-HIT=...&X-ARR-LOG-ID=... to the
+query string of every logged request, are also covered. A missing referer keeps real visitors who follow a
+broken link on your own pages from being counted.
+
 Examples:
 
 Failed...
 2022-03-22 00:00:01 1.2.3.4 POST /admin/ - 443 - 5.6.7.8 Mozilla/5.0+(X11;+Ubuntu;+Linux+x86_64;+rv:62.0)+Gecko/20100101+Firefox/62.0 - 404 5 0 1445 792 15
+2026-12-13 00:20:53 1.2.3.4 GET /.env X-ARR-CACHE-HIT=0&X-ARR-LOG-ID=383fc690-5365-411f-8541-6e3f74e3413c&SERVER-STATUS=404 443 - 5.6.7.8 Mozilla/5.0+(Windows+NT+10.0;+Win64;+x64)+AppleWebKit/537.36 - 404 0 0 1245 562 15
 
 Success...
 2024-06-28 00:48:01 1.2.3.4 POST /owa/auth.owa &ClientId=FFE0193F3E554CEF803430F768C190D2&CorrelationID=<empty>;&cafeReqId=f93d12d7-80e5-4d34-bb66-7150d505a7dc;&LogoffReason=NoCookiesGetOrE14AuthPost&encoding=; 443 a@b.net 5.6.7.8 Mozilla/5.0+(iPhone;+CPU+iPhone+OS+17_5_1+like+Mac+OS+X)+AppleWebKit/605.1.15+(KHTML,+like+Gecko)+Version/17.5+Mobile/15E148+Safari/604.1 https://mail.domain.net/owa/auth/logon.aspx?url=https%3a%2f%2fmail.domain.net%2fowa%2f&reason=0 302 0 0 212 https://mail.domain.net/owa/auth/logon.aspx?url=https%3a%2f%2fmail.domain.net%2fowa%2f&reason=2
@@ -18,7 +24,7 @@ Success...
 	<PathAndMask>C:/logs/LogFiles/**/*.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\s(?:GET|POST)\s\/[^\s]+\s-\s[0-9]+\s-\s(?<ipaddress>[^\s]+).*\s-\s(?<log>404)\s[^\n]+\n
+			^(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\s[A-Z]+\s\/[^\s]+\s[^\s]+\s[0-9]+\s-\s(?<ipaddress>[^\s]+).*\s-\s(?<log>404)\s[^\n]+\n
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
