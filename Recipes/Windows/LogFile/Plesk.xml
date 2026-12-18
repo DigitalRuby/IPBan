@@ -1,0 +1,33 @@
+<!-- Plesk control panel failed logins (DRAFT - NOT VERIFIED ON WINDOWS)
+
+The line format below is the one Plesk for Linux writes to /var/log/plesk/panel.log (Action Log).
+It has not been confirmed on Plesk for Windows, nor has the file name. The path below scans every
+.log file in %plesk_dir%admin\logs so it picks up whichever file Plesk for Windows writes to.
+Change "Program Files (x86)" to "Program Files" if Plesk is installed there.
+
+Plesk writes local time, so the regex uses the timestamp group (not timestamp_utc).
+
+Examples (Linux):
+2025-08-09 15:08:18 ERR panel [Action Log] Failed login attempt with login '<invalid>' from IP 34.254.37.129
+[2023-09-06 14:58:59.563] 73515:64f893b382232 ERR [extension/rest-api] [Action Log] Failed login attempt with login '<invalid>' from IP 162.158.38.254
+
+If Plesk is behind a reverse proxy (Cloudflare etc.), the logged IP may be the proxy unless trusted
+proxies are set in panel.ini.
+-->
+<LogFile>
+	<Id>Plesk</Id>
+	<Source>Plesk</Source>
+	<PathAndMask>C:/Program Files (x86)/Plesk/admin/logs/*.log</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^\[?(?<timestamp>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)[^\n]*?Failed\slogin\sattempt\swith\slogin\s'(?<username>[^'\n]*)'\sfrom\sIP(?:\saddress)?\s(?<ipaddress>[^\s]+)[^\n]*\n
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<SuccessfulLoginRegexTimestampFormat></SuccessfulLoginRegexTimestampFormat>
+	<PlatformRegex>Windows</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>
