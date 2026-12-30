@@ -22,14 +22,14 @@
 ## Release asset requirements
 
 - [ ] Make sure GitHub Releases publish a Windows x64 zip named like:
-  - `IPBan-Windows-x64_4.0.0.zip`
+  - `IPBan-Windows-x64_4_2_0.zip`
 - [ ] If keeping 32-bit support, also publish:
-  - `IPBan-Windows-x86_4.0.0.zip`
+  - `IPBan-Windows-x86_4_2_0.zip`
 - [ ] Make sure release tags are compatible with the manifest.
-  - `4.0.0` works.
-  - `v4.0.0` also works because the workflow strips the leading `v` before writing the manifest version.
+  - `4.2.0` works.
+  - `v4.2.0` also works because the workflow strips the leading `v` before writing the manifest version.
 - [ ] Verify `IPBan/CreatePackage.ps1` is the script used to generate release zips.
-  - It now emits dot-versioned zip names that match Scoop expectations.
+  - Zip names use the version passed to the script, releases use underscores (`4_2_0`).
 
 ## First release steps
 
@@ -39,8 +39,6 @@
   - the new `version`
   - the real x64 hash
   - the real x86 hash, if applicable
-- [ ] Remove or replace the placeholder hashes only through the release workflow or by manual update.
-  - Current hashes in `bucket/ipban.json` are placeholders and will not install successfully until updated.
 
 ## Local validation after first release
 
@@ -90,7 +88,6 @@
 
 ## Current known caveats
 
-- `bucket/ipban.json` currently contains placeholder SHA256 hashes.
 - `.github/workflows/update-scoop-manifest.yml` currently pushes to `master`.
 - The workflow currently assumes both x64 and x86 assets exist.
 - Scoop installation should be tested specifically with service creation, uninstall, reinstall, and upgrade paths.

@@ -1,5 +1,5 @@
 {
-    "version": "3.0.0",
+    "version": "4.2.0",
     "description": "Automatically ban IP addresses based on failed login attempts. Monitors Windows Event Viewer and log files. Free and open-source.",
     "homepage": "https://github.com/DigitalRuby/IPBan",
     "license": "MIT",
@@ -11,12 +11,12 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/DigitalRuby/IPBan/releases/download/3.0.0/IPBan-Windows-x64_3.0.0.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x64_4_2_0.zip",
+            "hash": "f4e2477632d8d88fd266764aa20bd1f665613204c9b1e31affe4b4d8dc17a333"
         },
         "32bit": {
-            "url": "https://github.com/DigitalRuby/IPBan/releases/download/3.0.0/IPBan-Windows-x86_3.0.0.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x86_4_2_0.zip",
+            "hash": "af1b905d29b41015f42bf0c39d2fc8a002345d656db339786208835f0705cd8a"
         }
     },
     "post_install": [
@@ -45,10 +45,10 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/DigitalRuby/IPBan/releases/download/$version/IPBan-Windows-x64_$version.zip"
+                "url": "https://github.com/DigitalRuby/IPBan/releases/download/$version/IPBan-Windows-x64_$underscoreVersion.zip"
             },
             "32bit": {
-                "url": "https://github.com/DigitalRuby/IPBan/releases/download/$version/IPBan-Windows-x86_$version.zip"
+                "url": "https://github.com/DigitalRuby/IPBan/releases/download/$version/IPBan-Windows-x86_$underscoreVersion.zip"
             }
         }
     }

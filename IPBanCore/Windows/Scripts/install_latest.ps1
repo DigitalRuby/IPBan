@@ -12,7 +12,7 @@
 # Should you ever wish to update IPBan, just re-run this script and it will auto-update and preserve your ipban.sqlite and ipban.config files!
 #
 # To uninstall, run this same script with an argument of uninstall
-# To install a specific version, pass it as the fifth argument or use -version (ex. 4.0.0)
+# To install a specific version, pass it as the fifth argument or use -version (ex. 4.2.0)
 #
 
 param
