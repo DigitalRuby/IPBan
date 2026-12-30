@@ -44,6 +44,7 @@ namespace DigitalRuby.IPBanCore
     {
         private static readonly Dictionary<string, Regex> regexCacheCompiled = [];
         private static readonly Dictionary<string, Regex> regexCacheNotCompiled = [];
+        private static readonly Dictionary<string, string[]> fileDeclarationCache = new(StringComparer.Ordinal);
         private static readonly char[] regexTrimChars =
 [
             ',', ';', '|', '_', '-', '/', '\'', '\"', '(', ')', '[', ']', '{', '}', ' ', '\t', '\r', '\n'
@@ -122,7 +123,7 @@ namespace DigitalRuby.IPBanCore
                 }
                 else if (regexCacheCompiled.Count < maxCacheSize)
                 {
-                    value = new Regex(sbText, options);
+                    value = new Regex(sbText, options, RegexUtility.MatchTimeout);
                     regexCacheCompiled.Add(cacheKey, value);
                     return value;
                 }
@@ -140,7 +141,7 @@ namespace DigitalRuby.IPBanCore
 
                     // strip compiled flag
                     options &= (~RegexOptions.Compiled);
-                    value = new Regex(sbText, options);
+                    value = new Regex(sbText, options, RegexUtility.MatchTimeout);
                     regexCacheNotCompiled.Add(cacheKey, value);
                     return value;
                 }
@@ -426,7 +427,7 @@ namespace DigitalRuby.IPBanCore
             {
                 if (regex != null)
                 {
-                    _ = new Regex(regex, options);
+                    _ = new Regex(regex, options, RegexUtility.MatchTimeout);
                 }
                 return null;
             }
@@ -469,27 +470,71 @@ namespace DigitalRuby.IPBanCore
                 repeatEnd++;
             }
             Match repeater = Regex.Match(text[repeatStart..repeatEnd],
-                "message repeated (?<count>[0-9]+) times", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-            if (repeater.Success)
+                "message repeated (?<count>[0-9]+) times", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+                RegexUtility.MatchTimeout);
+
+            Group userName = match.Groups["username"];
+            while (repeater.Success && userName.Success &&
+                repeatStart + repeater.Index >= userName.Index &&
+                repeatStart + repeater.Index < userName.Index + userName.Length)
             {
-                return int.Parse(repeater.Groups["count"].Value, CultureInfo.InvariantCulture);
+                repeater = repeater.NextMatch();
+            }
+
+            if (repeater.Success &&
+                int.TryParse(repeater.Groups["count"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int count) &&
+                count > 0)
+            {
+                return count;
             }
             return 1;
         }
 
         private static string ReplaceFileDeclarationsWithOrExpressions(string text)
         {
-            // replace $$file(...) with ( ...|...|... ) expressions
+            // $$file(path) inserts each line as a Regex.Escape'd literal.
+            // $$file:path$$ inserts each line as a raw regular expression. Pattern lists such as
+            // probing-wordpress.txt are already escaped (wp-login\.php) and must not be escaped again.
+            // The colon form requires a closing $$, so it can sit inside a named group.
+            text = ReplaceFileDeclaration(text, @"\$\$file\((?<file>[^\)]+)\)", escapeLines: true);
+            text = ReplaceFileDeclaration(text, @"\$\$file:(?<file>[^\s\)]+)\$\$", escapeLines: false);
+            return text;
+        }
+
+        private static string ReplaceFileDeclaration(string text, string pattern, bool escapeLines)
+        {
             const string groupPrefix = "(?:";
-           
-            return Regex.Replace(text, @"\$\$file\((?<file>[^\)]+)\)", match =>
+
+            // an empty replacement would turn the surrounding regex into a match-anything, so use a group that never matches
+            const string neverMatch = "(?!)";
+
+            return Regex.Replace(text, pattern, match =>
             {
                 string fileName = match.Groups["file"].Value;
-                string replacement = string.Empty;
+                string replacement = neverMatch;
                 try
                 {
                     string[] lines = [];
+                    int count = 0;
                     ExtensionMethods.Retry(() => lines = IOUtility.GetLines(fileName, ushort.MaxValue));
+                    if (lines.Any(l => !string.IsNullOrWhiteSpace(l)))
+                    {
+                        lock (fileDeclarationCache)
+                        {
+                            fileDeclarationCache[fileName] = lines;
+                        }
+                    }
+                    else
+                    {
+                        lock (fileDeclarationCache)
+                        {
+                            if (fileDeclarationCache.TryGetValue(fileName, out var cachedLines))
+                            {
+                                Logger.Warn("Regex file '{0}' could not be read or was empty, using last good copy", fileName);
+                                lines = cachedLines;
+                            }
+                        }
+                    }
                     if (lines.Length != 0)
                     {
                         StringBuilder sb = new(groupPrefix);
@@ -502,19 +547,31 @@ namespace DigitalRuby.IPBanCore
                                 {
                                     sb.Append('|');
                                 }
-                                sb.Append(Regex.Escape(trimmedLine));
+                                sb.Append(escapeLines ? Regex.Escape(trimmedLine) : trimmedLine);
+                                count++;
                             }
                         }
                         sb.Append(')');
-                        replacement = sb.ToString();
+                        if (count != 0)
+                        {
+                            replacement = sb.ToString();
+                        }
+                    }
+                    if (count == 0)
+                    {
+                        Logger.Warn("Regex file '{0}' has no entries, this part of the regex will never match", fileName);
+                    }
+                    else
+                    {
+                        Logger.Debug("Replaced regex file '{0}' with {1} entries", fileName, count);
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error(ex, "Error replacing regex file '{0}'", fileName);
+                    Logger.Error(ex, "Error replacing regex file '{0}', this part of the regex will never match", fileName);
                 }
                 return replacement;
-            });
+            }, RegexOptions.CultureInvariant, RegexUtility.MatchTimeout);
         }
     }
 }

@@ -119,21 +119,7 @@ namespace DigitalRuby.IPBanCore
                 Block = block;
                 Name = name;
 
-                List<IPAddressRange> ipRangesSorted = [.. ipRanges];
-                ipRangesSorted.Sort();
-                foreach (IPAddressRange range in ipRangesSorted)
-                {
-                    if (range.Begin.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                    {
-                        ipv4.Add(new IPV4Range(range));
-                    }
-                    else
-                    {
-                        ipv6.Add(new IPV6Range(range));
-                    }
-                }
-                ipv4.TrimExcess();
-                ipv6.TrimExcess();
+                AddAndMerge(ipRanges);
 
                 if (allowPorts is not null && allowPorts.Count != 0)
                 {
@@ -150,34 +136,117 @@ namespace DigitalRuby.IPBanCore
                 }
             }
 
-            public void Add(IEnumerable<IPAddressRange> ipRanges)
+            /// <summary>
+            /// Create an empty rule with the same block flag, name and stored ports as another rule. Its ports are
+            /// already block/allow ports, so they are copied as is instead of being inverted again.
+            /// </summary>
+            public MemoryFirewallRuleRanges(MemoryFirewallRuleRanges other)
             {
-                List<IPAddressRange> ipRangesSorted = [.. ipRanges];
-                foreach (IPAddressRange range in ipRangesSorted)
+                Block = other.Block;
+                Name = other.Name;
+                portRanges = other.portRanges;
+            }
+
+            /// <summary>
+            /// Add the ranges of another rule, merging any overlaps. Keeps this rule's ports.
+            /// </summary>
+            public void MergeFrom(MemoryFirewallRuleRanges other)
+            {
+                ipv4.AddRange(other.ipv4);
+                ipv6.AddRange(other.ipv6);
+                SortAndMerge(ipv4);
+                SortAndMerge(ipv6);
+                ipv4.TrimExcess();
+                ipv6.TrimExcess();
+            }
+
+            /// <summary>
+            /// Append ranges, then sort and merge overlapping ranges in place. Contains binary searches with a comparer
+            /// that treats overlapping ranges as equal, which only finds every address when no two ranges overlap.
+            /// </summary>
+            private void AddAndMerge(IEnumerable<IPAddressRange> ipRanges)
+            {
+                foreach (IPAddressRange range in ipRanges)
                 {
-                    // binary search in the list and insert the ip where it belongs (or at the end if not found)
-                    // note: there could be duplicates, but that's ok, this method is really only called during testing iptables
                     if (range.Begin.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
                     {
-                        var newRange = new IPV4Range(range);
-                        int pos = ipv4.BinarySearch(newRange, this);
-                        if (pos < 0)
+                        ipv4.Add(new IPV4Range(range));
+                    }
+                    else
+                    {
+                        ipv6.Add(new IPV6Range(range));
+                    }
+                }
+                SortAndMerge(ipv4);
+                SortAndMerge(ipv6);
+                ipv4.TrimExcess();
+                ipv6.TrimExcess();
+            }
+
+            private static void SortAndMerge(List<IPV4Range> ranges)
+            {
+                if (ranges.Count < 2)
+                {
+                    return;
+                }
+                ranges.Sort(IPV4BeginComparer.Instance);
+                int write = 0;
+                for (int read = 1; read < ranges.Count; read++)
+                {
+                    IPV4Range current = ranges[read];
+                    IPV4Range last = ranges[write];
+                    if (current.Begin <= last.End)
+                    {
+                        if (current.End > last.End)
                         {
-                            ipv4.Insert(~pos, newRange);
+                            ranges[write] = new IPV4Range(last.Begin, current.End);
                         }
                     }
                     else
                     {
-                        var newRange = new IPV6Range(range);
-                        int pos = ipv6.BinarySearch(newRange, this);
-                        if (pos < 0)
-                        {
-                            ipv6.Insert(~pos, newRange);
-                        }
+                        ranges[++write] = current;
                     }
                 }
-                ipv4.TrimExcess();
-                ipv6.TrimExcess();
+                ranges.RemoveRange(write + 1, ranges.Count - write - 1);
+            }
+
+            private static void SortAndMerge(List<IPV6Range> ranges)
+            {
+                if (ranges.Count < 2)
+                {
+                    return;
+                }
+                ranges.Sort(IPV6BeginComparer.Instance);
+                int write = 0;
+                for (int read = 1; read < ranges.Count; read++)
+                {
+                    IPV6Range current = ranges[read];
+                    IPV6Range last = ranges[write];
+                    if (current.Begin <= last.End)
+                    {
+                        if (current.End > last.End)
+                        {
+                            ranges[write] = new IPV6Range(last.Begin, current.End);
+                        }
+                    }
+                    else
+                    {
+                        ranges[++write] = current;
+                    }
+                }
+                ranges.RemoveRange(write + 1, ranges.Count - write - 1);
+            }
+
+            private sealed class IPV4BeginComparer : IComparer<IPV4Range>
+            {
+                public static readonly IPV4BeginComparer Instance = new();
+                public int Compare(IPV4Range x, IPV4Range y) => x.Begin.CompareTo(y.Begin);
+            }
+
+            private sealed class IPV6BeginComparer : IComparer<IPV6Range>
+            {
+                public static readonly IPV6BeginComparer Instance = new();
+                public int Compare(IPV6Range x, IPV6Range y) => x.Begin.CompareTo(y.Begin);
             }
 
             public bool Contains(System.Net.IPAddress ipAddressObj, int port)
@@ -250,12 +319,6 @@ namespace DigitalRuby.IPBanCore
                 ipv6.Clear();
                 this.ports.Clear();
 
-                if (Block)
-                {
-                    // invert allow ports to block ports
-                    allowPorts = IPBanFirewallUtility.InvertPortRanges(allowPorts);
-                }
-
                 foreach (string ipAddress in ipAddresses)
                 {
                     if (IPAddress.TryParse(ipAddress, out IPAddress ipAddressObj))
@@ -270,10 +333,25 @@ namespace DigitalRuby.IPBanCore
                         }
                     }
                 }
+                // inverts allow ports to block ports for a block rule
                 foreach (var port in IPBanFirewallUtility.GetPortRangesForRule(allowPorts, Block))
                 {
                     this.ports.Add(port);
                 }
+            }
+
+            /// <summary>
+            /// Add the ip addresses of another rule. An empty rule takes the other rule's ports, which are already
+            /// block/allow ports and are copied as is; a rule that has ip addresses or ports keeps its own.
+            /// </summary>
+            public void MergeFrom(MemoryFirewallRule other)
+            {
+                if (ipv4.Count == 0 && ipv6.Count == 0 && ports.Count == 0)
+                {
+                    ports.AddRange(other.ports);
+                }
+                ipv4.UnionWith(other.ipv4);
+                ipv6.UnionWith(other.ipv6);
             }
 
             public void AddIPAddressesDelta(IEnumerable<IPBanFirewallIPAddressDelta> deltas, IEnumerable<PortRange> allowPorts = null)
@@ -994,24 +1072,24 @@ namespace DigitalRuby.IPBanCore
                     {
                         blockRules[kv.Key] = rule = new MemoryFirewallRule(true, kv.Key);
                     }
-                    rule.AddIPAddressesDelta(kv.Value.EnumerateIPAddresses().Select(ip => new IPBanFirewallIPAddressDelta(true, ip)));
+                    rule.MergeFrom(kv.Value);
                 }
                 foreach (var kv in mem.blockRulesRanges)
                 {
                     if (!blockRulesRanges.TryGetValue(kv.Key, out var rule))
                     {
-                        blockRulesRanges[kv.Key] = rule = new MemoryFirewallRuleRanges([], kv.Value.portRanges, true, kv.Key);
+                        blockRulesRanges[kv.Key] = rule = new MemoryFirewallRuleRanges(kv.Value);
                     }
-                    rule.Add(kv.Value.EnumerateIPAddressesRanges());
+                    rule.MergeFrom(kv.Value);
                 }
-                allowRule.AddIPAddressesDelta(mem.allowRule.EnumerateIPAddresses().Select(ip => new IPBanFirewallIPAddressDelta(true, ip)));
+                allowRule.MergeFrom(mem.allowRule);
                 foreach (var kv in mem.allowRuleRanges)
                 {
                     if (!allowRuleRanges.TryGetValue(kv.Key, out var rule))
                     {
-                        allowRuleRanges[kv.Key] = rule = new MemoryFirewallRuleRanges([], kv.Value.portRanges, false, kv.Key);
+                        allowRuleRanges[kv.Key] = rule = new MemoryFirewallRuleRanges(kv.Value);
                     }
-                    rule.Add(kv.Value.EnumerateIPAddressesRanges());
+                    rule.MergeFrom(kv.Value);
                 }
             }
         }

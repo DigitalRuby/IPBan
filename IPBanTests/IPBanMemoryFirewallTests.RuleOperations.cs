@@ -93,17 +93,13 @@ namespace DigitalRuby.IPBanTests
         [Test]
         public async Task BlockWithAllowPorts_StoresPorts()
         {
-            // SetIPAddresses inverts the allow ports, then GetPortRangesForRule(block: true)
-            // re-inverts inside it — so the rule effectively records the original allow port
-            // string back. Just verify a port string is recorded and includes 80.
+            // a block rule stores the inverse of the allow ports
             using var fw = new IPBanMemoryFirewall();
             await fw.BlockIPAddresses("Ports", new[] { "1.2.3.4" }, new[] { new PortRange(80) });
             string ruleName = fw.GetRuleNames().FirstOrDefault(n => n.Contains("Ports"));
             ClassicAssert.IsNotNull(ruleName);
 
-            string ports = fw.GetPorts(ruleName);
-            ClassicAssert.IsNotNull(ports);
-            StringAssert.Contains("80", ports);
+            ClassicAssert.AreEqual("0-79,81-65535", fw.GetPorts(ruleName));
         }
 
         [Test]

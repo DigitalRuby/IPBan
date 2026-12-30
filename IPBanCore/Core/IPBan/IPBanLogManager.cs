@@ -81,11 +81,29 @@ namespace DigitalRuby.IPBanCore
 
         private void UpdateLogFiles(IPBanConfig newConfig)
         {
-            // remove existing log files that are no longer in config, or whose config entries no longer match this platform
-            // (e.g. PlatformRegex changed to disable the entry), otherwise the old scanner keeps parsing until a restart
+            // remove existing scanners that are no longer represented in config (by id+path when id is set, otherwise by path),
+            // or whose config entries no longer match this platform (e.g. PlatformRegex changed to disable the entry),
+            // otherwise the old scanner keeps parsing until a restart
             foreach (var file in logsToParse.ToArray())
             {
-                if (newConfig.LogFilesToParse.FirstOrDefault(f => f.PathsAndMasks.Contains(file.PathAndMask) && PlatformMatches(f)) is null)
+                bool stillConfigured;
+                if (!string.IsNullOrWhiteSpace(file.Id))
+                {
+                    stillConfigured = newConfig.LogFilesToParse.Any(f =>
+                        !string.IsNullOrWhiteSpace(f.Id) &&
+                        f.Id.Equals(file.Id, StringComparison.OrdinalIgnoreCase) &&
+                        f.PathsAndMasks.Contains(file.PathAndMask) &&
+                        PlatformMatches(f));
+                }
+                else
+                {
+                    stillConfigured = newConfig.LogFilesToParse.Any(f =>
+                        string.IsNullOrWhiteSpace(f.Id) &&
+                        f.PathsAndMasks.Contains(file.PathAndMask) &&
+                        PlatformMatches(f));
+                }
+
+                if (!stillConfigured)
                 {
                     file.Dispose();
                     logsToParse.Remove(file);
@@ -99,13 +117,23 @@ namespace DigitalRuby.IPBanCore
                     string pathAndMask = pathsAndMasks[i];
                     if (!string.IsNullOrWhiteSpace(pathAndMask))
                     {
-                        // if we don't have this log file and the platform matches, add it
-                        var existingScanner = logsToParse.FirstOrDefault(f => f.PathAndMask == pathAndMask);
+                        // When an id is present, match on id + path so multiple entries (and multi-path
+                        // entries) can share a directory. Without an id, match only other no-id scanners
+                        // on the same path so id'd scanners are not overwritten.
+                        var existingScanner = !string.IsNullOrWhiteSpace(newFile.Id)
+                            ? logsToParse.FirstOrDefault(f =>
+                                f.PathAndMask == pathAndMask &&
+                                !string.IsNullOrWhiteSpace(f.Id) &&
+                                f.Id.Equals(newFile.Id, StringComparison.OrdinalIgnoreCase))
+                            : logsToParse.FirstOrDefault(f =>
+                                f.PathAndMask == pathAndMask &&
+                                string.IsNullOrWhiteSpace(f.Id));
 
                         LogScannerOptions options = new()
                         {
                             Dns = service.DnsLookup,
                             EventHandler = service,
+                            Id = newFile.Id?.Trim(),
                             MaxFileSizeBytes = newFile.MaxFileSize,
                             PathAndMask = pathAndMask,
                             PingIntervalMilliseconds = (service.ManualCycle ? 0 : newFile.PingInterval),
@@ -124,17 +152,23 @@ namespace DigitalRuby.IPBanCore
 
                         // if we have an existing log file scanner, but it does not match the new configuration, remove the old log file scanner
                         // and we will add a new one with updated config
-                        if (existingScanner is not null && !existingScanner.MatchesOptions(options))
+                        if (existingScanner is not null &&
+                            !existingScanner.MatchesOptions(options))
                         {
-                            if (existingScanner.PathAndMask == options.PathAndMask)
+                            if (string.IsNullOrWhiteSpace(existingScanner.Id) ||
+                                string.IsNullOrWhiteSpace(options.Id))
                             {
-                                // the existing scanner will get replaced, but we notify the user so they can fix the issue
-                                Logger.Info("Multiple log file scanners detected with identical path and mask {0}. Use junctions if you need multiple log file scanners on the same directory.", existingScanner.PathAndMask);
+                                // without ids, path collision replaces the existing no-id scanner — notify so the user can add ids or use junctions
+                                Logger.Info("Multiple log file scanners detected with identical path and mask {0}. Either add ids or use junctions if you need multiple log file scanners on the same directory.", existingScanner.PathAndMask);
+                                logsToParse.RemoveWhere(f => f.PathAndMask == pathAndMask && string.IsNullOrWhiteSpace(f.Id));
+                            }
+                            else
+                            {
+                                // same id + path, options changed — replace only this scanner
+                                logsToParse.Remove(existingScanner);
                             }
 
-                            // TODO: Add unit/integration test for this case
                             Logger.Info("Log file options changed for path/mask {0}", pathAndMask);
-                            logsToParse.RemoveWhere(f => f.PathAndMask == pathAndMask);
                             existingScanner.Dispose();
                             existingScanner = null;
                         }
@@ -162,8 +196,8 @@ namespace DigitalRuby.IPBanCore
             var regexToMatch = file.PlatformRegex?.ToString()?.Trim();
             var regexOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
             return !string.IsNullOrWhiteSpace(regexToMatch) &&
-                (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions) ||
-                Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions));
+                (Regex.IsMatch(OSUtility.Description, regexToMatch, regexOptions, RegexUtility.MatchTimeout) ||
+                Regex.IsMatch(OSUtility.Name, regexToMatch, regexOptions, RegexUtility.MatchTimeout));
         }
     }
 }
