@@ -293,5 +293,213 @@ namespace DigitalRuby.IPBanTests
                 try { System.IO.File.Delete(path); } catch { }
             }
         }
+
+        // ---------- SSH expressions of the default config ----------
+        private const string SshAddress = "11.11.12.13";
+        private const string Rfc3164 = "Dec 30 08:15:29 host sshd[5774]: ";
+        private const string Rfc3164Session = "Dec 30 08:15:29 host sshd-session[5774]: ";
+        private const string Iso8601 = "2026-12-30T08:15:29.123456+00:00 host sshd-session[5774]: ";
+
+        private static readonly string[] sshHeaders = [Rfc3164, Rfc3164Session, Iso8601];
+
+        private static readonly Lazy<IPBanConfig> defaultConfig = new(() =>
+            IPBanConfig.LoadFromXml(System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "ipban.config"))));
+
+        private static IPAddressLogEvent[] ParseSshLog(string text, bool success = false)
+        {
+            var file = defaultConfig.Value.LogFilesToParse.Single(f => f.Id == "SSH_Linux");
+            string regex = success ? file.SuccessfulLoginRegex : file.FailedLoginRegex;
+
+            return IPBanRegexParser.GetIPAddressEventsFromRegex(IPBanRegexParser.ParseRegex(regex, true),
+                "\n" + text + "\n").ToArray();
+        }
+
+        private static IPAddressLogEvent[] ParseSshEventViewer(string id, string text)
+        {
+            var groups = defaultConfig.Value.WindowsEventViewerExpressionsToBlock.Groups
+                .Concat(defaultConfig.Value.WindowsEventViewerExpressionsToNotify.Groups);
+            var expression = groups.Single(g => g.Id == id).Expressions.Last();
+            return IPBanRegexParser.GetIPAddressEventsFromRegex(expression.RegexObject, text).ToArray();
+        }
+
+        private static readonly string[] sshUserNames =
+        [
+            "x from 5.6.7.8 port 1 ssh2",
+            "x 5.6.7.8 port 1 [preauth]",
+            "x from 5.6.7.8",
+            "Did not receive identification string from 5.6.7.8",
+            "Failed password for root from 5.6.7.8 port 1 ssh2",
+            "Failed password for invalid user root from 5.6.7.8 port 1 ssh2",
+            "Connection closed by 5.6.7.8 port 1 [preauth]",
+            "Disconnected from 5.6.7.8 port 1 [preauth]",
+            "Disconnected from authenticating user root 5.6.7.8 port 1 [preauth]",
+            "invalid user x from 5.6.7.8 port 1",
+            "sshd[1]: Failed password for root from 5.6.7.8 port 1 ssh2",
+            "sshd[1]: Did not receive identification string from 5.6.7.8",
+            "Dec 30 08:15:29 host sshd[1]: Invalid user x from 5.6.7.8 port 1",
+            "message repeated 2 times: [ Failed password for root from 5.6.7.8 port 1 ssh2]",
+            "message repeated 99999999999999999999 times",
+            "message repeated 2147483647 times",
+            "message repeated 0 times",
+            "x Accepted password for root from 5.6.7.8 port 1 ssh2",
+            "x Accepted password for root from 11.11.12.13 port 1 ssh2",
+            "sshd[1]: Accepted publickey for root from 11.11.12.13 port 1 ssh2"
+        ];
+
+        private static readonly string[] sshUserNameMessages =
+        [
+            "Invalid user {0} from 11.11.12.13 port 39866",
+            "Failed password for invalid user {0} from 11.11.12.13 port 39866 ssh2",
+            "Failed none for invalid user {0} from 11.11.12.13 port 39866 ssh2",
+            "Failed keyboard-interactive/pam for invalid user {0} from 11.11.12.13 port 39866 ssh2",
+            "Failed publickey for invalid user {0} from 11.11.12.13 port 39866 ssh2: RSA SHA256:abc",
+            "Postponed keyboard-interactive for invalid user {0} from 11.11.12.13 port 39866 ssh2 [preauth]",
+            "error: maximum authentication attempts exceeded for invalid user {0} from 11.11.12.13 port 39866 ssh2 [preauth]",
+            "error: PAM: User not known to the underlying authentication module for illegal user {0} from 11.11.12.13",
+            "Connection closed by invalid user {0} 11.11.12.13 port 39866 [preauth]",
+            "Connection reset by invalid user {0} 11.11.12.13 port 39866 [preauth]",
+            "Disconnected from invalid user {0} 11.11.12.13 port 39866 [preauth]",
+            "Disconnecting invalid user {0} 11.11.12.13 port 39866: Too many authentication failures [preauth]",
+            "input_userauth_request: invalid user {0} [preauth]"
+        ];
+
+        private static readonly string[] sshOtherMessages =
+        [
+            "Bad protocol version identification '{0}' from 11.11.12.13 port 39866",
+            "Received disconnect from 11.11.12.13 port 39866:11: {0} [preauth]",
+            "Unable to negotiate with 11.11.12.13 port 39866: no matching key exchange method found. Their offer: {0} [preauth]",
+            "Failed publickey for invalid user x from 11.11.12.13 port 39866 ssh2: RSA-CERT SHA256:abc ID {0} (serial 0) CA RSA SHA256:def",
+            "Failed hostbased for invalid user x from 11.11.12.13 port 39866 ssh2: RSA SHA256:abc, client user \"{0}\", client host \"h\""
+        ];
+
+        private static readonly string[] sshFailedMessages =
+        [
+            "Failed password for invalid user {0} from 11.11.12.13 port 39866 ssh2",
+            "Connection closed by invalid user {0} 11.11.12.13 port 39866 [preauth]",
+            "Connection reset by invalid user {0} 11.11.12.13 port 39866 [preauth]",
+            "Disconnected from invalid user {0} 11.11.12.13 port 39866 [preauth]"
+        ];
+
+        private static string[] SshMessages() => sshUserNameMessages.Concat(sshOtherMessages)
+            .SelectMany(m => sshUserNames.Select(u => string.Format(m, u))).ToArray();
+
+        [TestCaseSource(nameof(SshMessages))]
+        public void Ssh_LogFile_Messages(string message)
+        {
+            foreach (string header in sshHeaders)
+            {
+                foreach (var evt in ParseSshLog(header + message).Concat(ParseSshLog(header + message, true)))
+                {
+                    ClassicAssert.AreEqual(SshAddress, evt.IPAddress, header + message);
+                    ClassicAssert.AreEqual(IPAddressEventType.FailedLogin, evt.Type);
+                }
+                ClassicAssert.IsEmpty(ParseSshLog(header + message, true));
+            }
+        }
+
+        [TestCaseSource(nameof(SshMessages))]
+        public void Ssh_EventViewer_Messages(string message)
+        {
+            foreach (var evt in ParseSshEventViewer("SSH_OpenSSH_Failed", message))
+            {
+                ClassicAssert.AreEqual(SshAddress, evt.IPAddress);
+            }
+            ClassicAssert.IsEmpty(ParseSshEventViewer("SSH_OpenSSH_Success", message));
+        }
+
+        [Test]
+        public void Ssh_UserNames_FailedLogin([ValueSource(nameof(sshUserNames))] string userName,
+            [ValueSource(nameof(sshFailedMessages))] string message)
+        {
+            message = string.Format(message, userName);
+            foreach (var events in sshHeaders.Select(h => ParseSshLog(h + message)).Append(ParseSshEventViewer("SSH_OpenSSH_Failed", message)))
+            {
+                ClassicAssert.AreEqual(1, events.Length);
+                ClassicAssert.AreEqual(SshAddress, events[0].IPAddress);
+                ClassicAssert.AreEqual(1, events[0].Count);
+            }
+        }
+
+        [TestCaseSource(nameof(sshUserNames))]
+        public void Ssh_UserNames_EventViewerApplicationLog(string userName)
+        {
+            var events = ParseSshEventViewer("SSH_Application_Failed", $"sshd: PID 50650: Invalid user {userName} from {SshAddress} port 42786");
+            ClassicAssert.AreEqual(1, events.Length);
+            ClassicAssert.AreEqual(SshAddress, events[0].IPAddress);
+        }
+
+        [Test]
+        public void Ssh_MultipleLines()
+        {
+            var events = ParseSshLog(string.Join('\n',
+                Iso8601 + "Failed password for root from 1.1.1.1 port 1 ssh2",
+                Iso8601 + $"Failed password for invalid user message repeated 99999999999999999999 times from {SshAddress} port 2 ssh2",
+                Rfc3164 + $"Invalid user x from 5.6.7.8 port 1 ssh2 from {SshAddress} port 3",
+                Rfc3164 + "Failed password for root from 2.2.2.2 port 4 ssh2"));
+            CollectionAssert.AreEqual(new[] { "1.1.1.1", SshAddress, SshAddress, "2.2.2.2" }, events.Select(e => e.IPAddress));
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1 }, events.Select(e => e.Count));
+        }
+
+        [TestCase("Failed password for root from 1.2.3.4 port 29160 ssh2", "root", "1.2.3.4")]
+        [TestCase("Failed password for invalid user bob from 2001:db8::1 port 29160 ssh2", "bob", "2001:db8::1")]
+        [TestCase("Did not receive identification string from 1.2.3.4 port 29160", null, "1.2.3.4")]
+        [TestCase("Connection closed by 1.2.3.4 port 56032 [preauth]", null, "1.2.3.4")]
+        [TestCase("Connection closed by authenticating user root 1.2.3.4 port 56032 [preauth]", "root", "1.2.3.4")]
+        [TestCase("Connection reset by invalid user bob 1.2.3.4 port 56032 [preauth]", "bob", "1.2.3.4")]
+        [TestCase("Disconnected from 1.2.3.4 port 56032 [preauth]", null, "1.2.3.4")]
+        [TestCase("Disconnected from authenticating user root 1.2.3.4 port 56032 [preauth]", "root", "1.2.3.4")]
+        [TestCase("Disconnected from invalid user bob 1.2.3.4 port 56032 [preauth]", "bob", "1.2.3.4")]
+        [TestCase("Failed password for invalid user two words from 1.2.3.4 port 29160 ssh2", "two words", "1.2.3.4")]
+        public void Ssh_FailedLogins(string message, string userName, string ipAddress)
+        {
+            foreach (var events in sshHeaders.Select(h => ParseSshLog(h + message)).Append(ParseSshEventViewer("SSH_OpenSSH_Failed", message)))
+            {
+                ClassicAssert.AreEqual(1, events.Length);
+                ClassicAssert.AreEqual(ipAddress, events[0].IPAddress);
+                ClassicAssert.AreEqual(userName, events[0].UserName);
+                ClassicAssert.AreEqual(1, events[0].Count);
+            }
+        }
+
+        [TestCase("Failed password for root from 1.2.3.4 port 29160 ssh2", "root")]
+        [TestCase("Failed password for invalid user bob from 1.2.3.4 port 29160 ssh2", "bob")]
+        public void Ssh_RepeatedMessage(string message, string userName)
+        {
+            foreach (string header in sshHeaders)
+            {
+                var evt = ParseSshLog(header + "message repeated 3 times: [ " + message + "]").Single();
+                ClassicAssert.AreEqual("1.2.3.4", evt.IPAddress);
+                ClassicAssert.AreEqual(userName, evt.UserName);
+                ClassicAssert.AreEqual(3, evt.Count);
+            }
+        }
+
+        [TestCase("Invalid user bob from 1.2.3.4 port 29160")]
+        [TestCase("Illegal user bob from 1.2.3.4")]
+        [TestCase("Failed password for invalid user bob from 1.2.3.4 port 29160 ssh2")]
+        [TestCase("Failed keyboard-interactive/pam for invalid user bob from 1.2.3.4 port 29160 ssh2")]
+        [TestCase("error: PAM: User not known to the underlying authentication module for illegal user bob from 1.2.3.4")]
+        [TestCase("error: maximum authentication attempts exceeded for invalid user bob from 1.2.3.4 port 29160 ssh2 [preauth]")]
+        public void Ssh_InvalidUserLines(string message)
+        {
+            foreach (string header in new[] { Rfc3164, Rfc3164Session })
+            {
+                var evt = ParseSshLog(header + message).Single();
+                ClassicAssert.AreEqual("1.2.3.4", evt.IPAddress);
+                ClassicAssert.AreEqual("bob", evt.UserName);
+            }
+        }
+
+        [TestCase("Accepted password for root from 1.2.3.4 port 29160 ssh2")]
+        [TestCase("Accepted publickey for root from 1.2.3.4 port 29160 ssh2: RSA-CERT SHA256:abc ID x from 5.6.7.8 port 1 ssh2 (serial 0) CA RSA SHA256:def")]
+        public void Ssh_SuccessfulLogins(string message)
+        {
+            foreach (var events in sshHeaders.Select(h => ParseSshLog(h + message, true)).Append(ParseSshEventViewer("SSH_OpenSSH_Success", message)))
+            {
+                ClassicAssert.AreEqual(1, events.Length);
+                ClassicAssert.AreEqual("1.2.3.4", events[0].IPAddress);
+                ClassicAssert.AreEqual("root", events[0].UserName);
+            }
+        }
     }
 }

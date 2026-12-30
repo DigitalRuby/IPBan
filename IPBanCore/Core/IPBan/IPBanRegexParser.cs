@@ -472,9 +472,20 @@ namespace DigitalRuby.IPBanCore
             Match repeater = Regex.Match(text[repeatStart..repeatEnd],
                 "message repeated (?<count>[0-9]+) times", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
                 RegexUtility.MatchTimeout);
-            if (repeater.Success)
+
+            Group userName = match.Groups["username"];
+            while (repeater.Success && userName.Success &&
+                repeatStart + repeater.Index >= userName.Index &&
+                repeatStart + repeater.Index < userName.Index + userName.Length)
             {
-                return int.Parse(repeater.Groups["count"].Value, CultureInfo.InvariantCulture);
+                repeater = repeater.NextMatch();
+            }
+
+            if (repeater.Success &&
+                int.TryParse(repeater.Groups["count"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int count) &&
+                count > 0)
+            {
+                return count;
             }
             return 1;
         }
