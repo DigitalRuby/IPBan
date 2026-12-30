@@ -491,3 +491,93 @@ sa
 MSSQL
 FailedLogin
 ---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60001</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 原因: 密码与所提供的登录名不匹配。</Data><Data> [客户端: 51.52.53.1]</Data></EventData></Event>
+51.52.53.1
+sa
+MSSQL
+FailedLogin
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60002</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 原因: 密碼與提供的登入密碼不符。</Data><Data> [用戶端: 51.52.53.2]</Data></EventData></Event>
+51.52.53.2
+sa
+MSSQL
+FailedLogin
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60003</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 理由: パスワードが、指定されたログインのパスワードと一致しませんでした。</Data><Data> [クライアント: 51.52.53.3]</Data></EventData></Event>
+51.52.53.3
+sa
+MSSQL
+FailedLogin
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60004</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 원인: 암호가 제공된 로그인의 암호와 일치하지 않습니다.</Data><Data> [클라이언트: 51.52.53.4]</Data></EventData></Event>
+51.52.53.4
+sa
+MSSQL
+FailedLogin
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60005</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Причина: пароль не соответствует переданному имени для входа.</Data><Data> [КЛИЕНТ: 51.52.53.5]</Data></EventData></Event>
+51.52.53.5
+sa
+MSSQL
+FailedLogin
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60006</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 原因: 无法打开明确指定的数据库“db”。</Data><Data> [客户端: 51.52.53.6]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60007</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 原因: 無法開啟明確指定的資料庫 'db'。</Data><Data> [用戶端: 51.52.53.7]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60008</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 理由: 明示的に指定されたデータベース 'db' を開くことができませんでした。</Data><Data> [クライアント: 51.52.53.8]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60009</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> 원인: 명시적으로 지정된 데이터베이스 'db'을(를) 열지 못했습니다.</Data><Data> [클라이언트: 51.52.53.9]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60010</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Причина: не удалось открыть явно указанную базу данных "db".</Data><Data> [КЛИЕНТ: 51.52.53.10]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60011</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data>Ursache: Fehler beim Öffnen der explizit angegebenen Datenbank "db".</Data><Data> [CLIENT: 51.52.53.11]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60012</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Raison : impossible d'ouvrir la base de données spécifiée explicitement 'db'.</Data><Data> [CLIENT : 51.52.53.12]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60013</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Motivo: impossibile aprire il database specificato 'db' in modo esplicito.</Data><Data> [CLIENT: 51.52.53.13]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60014</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Motivo: falha ao abrir o banco de dados explicitamente especificado 'db'.</Data><Data> [CLIENT: 51.52.53.14]</Data></EventData></Event>
+x
+x
+x
+None
+---
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='MSSQLSERVER' /><EventID Qualifiers='49152'>18456</EventID><Level>0</Level><Task>4</Task><Keywords>0x90000000000000</Keywords><TimeCreated SystemTime='2026-12-30T08:15:29.000000000Z' /><EventRecordID>60015</EventRecordID><Channel>Application</Channel><Computer>SQL</Computer><Security /></System><EventData><Data>sa</Data><Data> Motivo: no se puede abrir la base de datos explícitamente especificada 'db'.</Data><Data> [CLIENTE: 51.52.53.15]</Data></EventData></Event>
+x
+x
+x
+None
+---
