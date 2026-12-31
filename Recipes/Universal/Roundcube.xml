@@ -12,13 +12,13 @@
         <PathAndMask>/path/to/roundcubemail/logs/userlogins.log</PathAndMask>
         <FailedLoginRegex>
           <![CDATA[
-            ^\[(?<timestamp>[^\]]+).*(?<log>Failed\slogin)\sfor\s(?<username>[^\s]+)\sfrom\s(?<ipaddress>[^\s]+)
-          ]]>
+            ^\[(?<timestamp>[^\]\n]+)\]:\s(?:\<[^\>\n]*\>\s)?(?<log>Failed\slogin)\sfor\s(?<username>[^\s]*)\sfrom\s(?<ipaddress>[^\s\(]+)(?:\([^\n]*\))?\sin\ssession
+           ]]>
         </FailedLoginRegex>
         <SuccessfulLoginRegex>
           <![CDATA[
-            ^\[(?<timestamp>[^\]]+).*Successful\slogin\sfor\s(?<username>[^\s]+).*from\s(?<ipaddress>[^\s]+)
-          ]]>
+            ^\[(?<timestamp>[^\]\n]+)\]:\s(?:\<[^\>\n]*\>\s)?Successful\slogin\sfor\s(?<username>[^\s]+)\s(?:\(ID:\s[0-9]+\)\s)?from\s(?<ipaddress>[^\s\(]+)(?:\([^\n]*\))?\sin\ssession
+           ]]>
         </SuccessfulLoginRegex>
         <PlatformRegex>Windows|Linux</PlatformRegex>
         <PingInterval>10000</PingInterval>

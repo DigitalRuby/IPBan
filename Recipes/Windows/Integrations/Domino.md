@@ -9,7 +9,7 @@ C:/Program Files/IBM/Domino/data/IBM_TECHNICAL_SUPPORT/**/*.log
 Example failed login regex:
 
 ```
-^((?<date>.*?(?:AM|PM))\s*(?:SMTP\sServer:\sAuthentication\sfailed\sfor\suser\s(?<username>[^;]+?)\s*;.*?(?<ipaddress>\d{1.3}\.\d{1.3}\. \d{1,3}\.\d{1,3})$)|(TLS\/SSL\s+connection\s*(?<ipaddress>\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})[(]\d+[)]\s*[-][>]\s*\d{1,3}\.\d{1,3}\. \d{1,3}\.\d{1,3}[(]\d+[)]\s*failed\swith.*$)|(SMTP\sServer\s*[[][^\]]*[\]]\sConnection\sfrom\s[[](?<ipaddress>\d{1,3}\.\d{1,3}\. \d{1,3}\.\d{1,3})[\]]\srejected\sfor\spolicy\sreasons.*?$))|((?<ipaddress>\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}).*?HTTP\/1\.1["]\s401.*$))
+^(?:(?<timestamp>[0-9\/]+\s[0-9:]+\s(?:AM|PM))\s+(?:SMTP\sServer:\s(?<log>Authentication\sfailed)\sfor\suser\s(?<username>[^\n]*?)\s*;\sconnecting\shost\s(?<ipaddress>[^\s;]+)[^\S\n]*$|TLS\/SSL\sconnection\s(?<ipaddress>[0-9\.]+)\([0-9]+\)\s\-\>\s[^\s]+\s(?<log>failed\swith)[^\n]*$|SMTP\sServer\s\[[^\]\n]*\]\sConnection\sfrom\s\[(?<ipaddress>[^\]\s]+)\]\s(?<log>rejected\sfor\spolicy\sreasons)[^\n]*$)|(?<ipaddress>[0-9a-f\.:]+)\s[^\n]*?\sHTTP\/[0-9\.]+"\s(?<log>401)\s[^\n]*$)
 ```
 
 You have to configure the Domino server to write the Domlog ( what the weblog is HTTP / HTTPS ) also in a text file and name the location. The other logfile is the so-called console log of Domino and this is written by default in the IBM Tech directory.

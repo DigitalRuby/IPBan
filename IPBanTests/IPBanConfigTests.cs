@@ -63,7 +63,7 @@ namespace DigitalRuby.IPBanTests
 
         private static void AssertLogFilesToParse(IPBanConfig cfg)
         {
-            const int maxFileSize = 16777216;
+            const int customLogMaxFileSize = 16777216;
             const int pingInterval = 10000;
 
             // path and mask, fail expression, fail timestamp format, success expression, success timestamp format, platform regex, source
@@ -79,15 +79,15 @@ namespace DigitalRuby.IPBanTests
                 ],
                 [
                     "/var/log/ipbancustom*.log",
-                    @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:\s(?<username>[^\s,]+)?",
+                    @"^(?:(?!ipban\s(?:failed|success)\slogin)[^\n])*?(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:(?:[^\S\n](?<username>[^\s,]+)?)?[^\n]*",
                     @"",
-                    @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:\s(?<username>[^\s,]+)?",
+                    @"^(?:(?!ipban\s(?:failed|success)\slogin)[^\n])*?(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:(?:[^\S\n](?<username>[^\s,]+)?)?[^\n]*",
                     @"",
                     "Linux", "IPBanCustom", null
                 ],
                 [
                     "C:/Program Files/Microsoft/Exchange Server/*/TransportRoles/Logs/FrontEnd/ProtocolLog/**.log",
-                    @"^(?<timestamp>[0-9TZ\-:\.]+),(?:.*?\\(?:.*?),)?(?:[^,\n]*,){3}(?<ipaddress>[^,\n]+).*?(?:(?:504\s5\.7\.4\s(?<log>Unrecognized\sauthentication\stype))|(?:(?<log>LogonDenied)\n?.*?(?:User\:|User\sName\:)\s(?<username>[^\n,""]+)))",
+                    @"^(?<timestamp>[0-9TZ\-:\.]+),(?:(?:""[^""\n]*""|[^,\n]*),)??[0-9A-F]+,[0-9]+,[^,\n]*,(?<ipaddress>[^,\n]+).*?(?:(?:504\s5\.7\.4\s(?<log>Unrecognized\sauthentication\stype))|(?:(?<log>LogonDenied)\n?.*?(?:User\:|User\sName\:)\s(?<username>[^\n,""]+)))",
                     @"",
                     @"^(?<timestamp>[0-9TZ\-:\.]+)?,(?:[^,\n]*,){4}(?<ipaddress>[^,\n]+),(?:[^,\n]*),(?<username>[^,\n]*),authenticated",
                     @"",
@@ -103,7 +103,7 @@ namespace DigitalRuby.IPBanTests
                 ],
                 [
                     "C:/Program Files (x86)/Mail Enable/Logging/SMTP/SMTP-Activity-*.log\nC:/Program Files/Mail Enable/Logging/SMTP/SMTP-Activity-*.log\nC:/Program Files (x86)/Mail Enable/Logging/IMAP\nC:/Program Files/Mail Enable/Logging/IMAP",
-                    @"^(?<timestamp>[0-9\/:\s\-]+)SMTP\-IN\s+[^\s]+\s+[^\s]+\s(?<ipaddress>[^\s]+)\s+[^\s]+\s+[^\s]+\s+[^\s]+\s+(?<log>Invalid\sUsername\sor\sPassword)\s+[^\s]+\s+[^\s]+\s+(?<username>[^\n]+)$|^(?<timestamp>[0-9\/:\s\-]+)IMAP\-IN\s+[^\s]+\s+(?<ipaddress>[^\s]+)\s+LOGIN\s+LOGIN\s+""(?<username>[^""]+)""\s+""[^""]+""\s+[^\s]+\s+NO\s+LOGIN\s+Failed\s+[^\s]+\s+(?<log>Invalid\s+username\s+or\s+password)[^\n]*$|^(?<timestamp>[0-9\/:\s\-]+)\sSMTP\-IN\s+[^\s]+\s[^\s]+\s(?<ipaddress>[^\s]+)\s[^\s]+\s[^\s]+\sTO\:(?<username>[^\s]+)\s[^\s]+\sthis\smail\sserver\srequires\sauthentication\swhen\sattempting\sto\ssend\sto\sa\snon-local\se-mail\saddress[^\n]+$|^(?<timestamp>[0-9\/:\s\-]+)\s+[^\s]+\s+[^\s]+\s+[^\s]+\s+(?<ipaddress>[^\s]+)\s+.*\sdenied\saccess\s+[^\n]+$|^(?<timestamp>[0-9\/:\s\-]+)\s+(?<ipaddress>[^\s]+)\s+SMTP\-IN\s+.*\s535[\s\+]Invalid[\s\+]username[\s\+]or[\s\+]password\s+WEB2\s+[0-9]+\s+[0-9]+\s+(?<username>[^@\s]+@[^@\s]+\.[^@\s]+)[^\n]*$",
+                    @"^(?<timestamp>[0-9\/:\s\-]+)SMTP\-IN\s+(?:[^\s]+\s+)?[0-9]+\s+(?<ipaddress>[^\s]+)\s+[^\s]+\s+[^\s]+\s+[^\s]+\s+(?<log>Invalid\sUsername\sor\sPassword)\s+[^\s]+\s+[^\s]+\s+(?<username>[^\n]+)$|^(?<timestamp>[0-9\/:\s\-]+)IMAP\-IN\s+[0-9]+\s+(?<ipaddress>[^\s]+)\s+LOGIN\s+LOGIN\s+""(?<username>[^""]+)""\s+""[^""]+""\s+[^\s]+\s+NO\s+LOGIN\s+Failed\s+[^\s]+\s+(?<log>Invalid\s+username\s+or\s+password)[^\n]*$|^(?<timestamp>[0-9\/:\s\-]+)\sSMTP\-IN\s+(?:[^\s]+\s+)?[0-9]+\s(?<ipaddress>[^\s]+)\s[^\s]+\s[^\s]+\sTO\:(?<username>[^\s]+)\s[^\s]+\sthis\smail\sserver\srequires\sauthentication\swhen\sattempting\sto\ssend\sto\sa\snon-local\se-mail\saddress[^\n]+$|^(?<timestamp>[0-9\/:\s\-]+)\s+[A-Z0-9]+\-[A-Z]+\s+(?:[^\s]*[^\s0-9][^\s]*\s+)?[0-9]+\s+(?<ipaddress>[^\s]+)\s+.*\sdenied\saccess\s+[^\n]+$|^(?<timestamp>[0-9\/:\s\-]+)\s+(?<ipaddress>[^\s]+)\s+SMTP\-IN\s+.*\s535[\s\+]Invalid[\s\+]username[\s\+]or[\s\+]password\s+WEB2\s+[0-9]+\s+[0-9]+\s+(?<username>[^@\s]+@[^@\s]+\.[^@\s]+)[^\n]*$",
                     @"MM/dd/yy HH:mm:ss",
                     @"",
                     @"",
@@ -111,7 +111,7 @@ namespace DigitalRuby.IPBanTests
                 ],
                 [
                     "C:/Program Files/Tomcat/logs/**/*access_log*.txt\n/var/log/httpd/access_log",
-                    @"^(?<ipaddress>[^\s]+)\s.*?\[(?<timestamp>.*?)\].*?(?:\s(?<log>40[03])\s(-|[0-9]+)|((php|md5sum|cgi-bin|joomla).*?\s(?<log>40[03]\s[0-9]+|\s400\s-)))[^\n]*",
+                    @"^(?<ipaddress>[^\s]+)\s(?>[^\n]*?\[(?<timestamp>[^\]\n]*)\])[^\n]*?\s(?<log>40[03])\s(?:-|[0-9]+)[^\n]*",
                     @"dd/MMM/yyyy:HH:mm:ss zzzz",
                     @"",
                     @"",
@@ -119,17 +119,17 @@ namespace DigitalRuby.IPBanTests
                 ],
                 [
                     "C:/inetpub/logs/LogFiles/W3SVC1/**/*.log",
-                    @"(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\sPOST\s\/RDWeb\/Pages\/[^\/]+\/login\.aspx\s[^\s]+\s[0-9]+\s-\s(?<ipaddress>[^\s]+).*\s200\s[^\n]+\n",
+                    @"^(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\sPOST\s\/RDWeb\/Pages\/[^\/]+\/login\.aspx\s[^\s]+\s[0-9]+\s-\s(?<ipaddress>[^\s]+).*\s200\s[^\n]+\n",
                     @"",
-                    @"(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\sPOST\s\/RDWeb\/Pages\/[^\/]+\/login\.aspx\s[^\s]+\s[0-9]+\s(?<username>[^\s\-]+)\s(?<ipaddress>[^\s]+).*\s302\s[^\n]+\n",
+                    @"^(?<timestamp_utc>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)\s[^\s]+\sPOST\s\/RDWeb\/Pages\/[^\/]+\/login\.aspx\s[^\s]+\s[0-9]+\s(?<username>[^\s\-]+)\s(?<ipaddress>[^\s]+).*\s302\s[^\n]+\n",
                     @"",
                     "Windows", "RDWeb", "00:00:00:00"
                 ],
                 [
                     "C:/IPBanCustomLogs/**/*.log",
-                    @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:\s(?<username>[^\s,]+)?",
+                    @"^(?:(?!ipban\s(?:failed|success)\slogin)[^\n])*?(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:(?:[^\S\n](?<username>[^\s,]+)?)?[^\n]*",
                     @"",
-                    @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:\s(?<username>[^\s,]+)?",
+                    @"^(?:(?!ipban\s(?:failed|success)\slogin)[^\n])*?(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,\n]+),\ssource:\s(?<source>[^,\n]+)?,\suser:(?:[^\S\n](?<username>[^\s,]+)?)?[^\n]*",
                     @"",
                     "Windows", "IPBanCustom", null
                 ]
@@ -142,7 +142,8 @@ namespace DigitalRuby.IPBanTests
                 AssertLogFileToParse(cfg.LogFilesToParse[i++],
                     (string)logFileData[1],
                     (string)logFileData[2],
-                    maxFileSize,
+                    // only the custom logs have a max size
+                    (string)logFileData[6] == "IPBanCustom" ? customLogMaxFileSize : 0,
                     (string)logFileData[0],
                     pingInterval,
                     (string)logFileData[5],
@@ -194,12 +195,12 @@ namespace DigitalRuby.IPBanTests
             ClassicAssert.AreEqual(groupCount, groups.Count);
             AssertEventViewerGroup(groups[i++], "0x8010000000000000", minimumWindowsMajorVersion, 0, false, "Security", "RDP", "//EventID", "^(?<log>4625|4768|6273)$", "//Data[@Name='IpAddress' or @Name='Workstation' or @Name='SourceAddress' or @Name='ClientIPAddress']", "(?<ipaddress>.+)", "//Data[@Name='ProcessName']", "(?<source_IIS>c:\\\\Windows\\\\System32\\\\inetsrv\\\\w3wp.exe)?$");
             AssertEventViewerGroup(groups[i++], "0x8010000000000000", minimumWindowsMajorVersion, 0, false, "Security", "RDP", "//EventID", "^(?<log>4653)$", "//Data[@Name='FailureReason']", ".", "//Data[@Name='RemoteAddress']", "(?<ipaddress>.+)");
-            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "IPBanCustom", "//Data", @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,]+),\ssource:\s(?<source>[^,]+)?,\suser:\s(?<username>[^\s,]+)?");
+            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "IPBanCustom", "//Provider[@Name='IPBanCustom']", string.Empty, "//Data", @"^(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?(?<log>ipban\sfailed\slogin),\sip\saddress:\s(?<ipaddress>[^,]+),\ssource:\s(?<source>[^,]+)?,\suser:\s(?<username>[^\s,]+)?");
             AssertEventViewerGroup(groups[i++], "0x90000000000000", minimumWindowsMajorVersion, 0, false, "Application", "MSSQL", "//Provider[contains(@Name,'MSSQL')]", string.Empty, "//EventID", "^(?<log>18456)$", "(//Data)[1]", "^(?<username>.+)$", "(//Data)[2]", @"^(?:(?!Reason:\sFailed\sto\sopen\sthe(?:\sexplicitly\sspecified)?\sdatabase|Fehler\sbeim\sÖffnen\sder\s.*?Datenbank|impossible\sd'ouvrir\sla\sbase\sde\sdonnées|impossibile\saprire\sil\sdatabase|falha\sao\sabrir\so\sbanco\sde\sdados|no\sse\s(?:puede|pudo)\sabrir\sla\sbase\sde\sdatos|не\sудалось\sоткрыть\s.*?базу\sданных|データベース.*?開(?:けません|くことができません)でした|데이터베이스.*?열지\s못했습니다|无法.*?打开.*?数据库|無法.*?開啟.*?資料庫)(?:.))+$", "(//Data)[3]", @"\[[^\]:]+:\s?(?<ipaddress>[^\]]+)\]");
-            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "MySQL", "//Provider[@Name='MySQL' or @Name='MariaDB']", string.Empty, "//Data", "(?<log>Access denied for user) '?(?<username>[^']+)'@'(?<ipaddress>[^']+)'");
-            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "PostgreSQL", "//Provider[@Name='PostgreSQL']", string.Empty, "//Data", "host=(?<ipaddress>[^ ]+)");
+            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "MySQL", "//Provider[@Name='MySQL' or @Name='MariaDB']", string.Empty, "//Data", @"(?<log>Access\sdenied\sfor\suser)\s'?(?:(?<username>[\s\S]*)'@'(?<ipaddress>[^'\s]+)'\s\(using\s[^\n\(\)]*\)\s*$|(?<username>[^']*)'@'(?<ipaddress>[^'\s]+)'(?:\sto\sdatabase\s'[^']*')?\s*$)");
+            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "PostgreSQL", "//Provider[@Name='PostgreSQL']", string.Empty, "//Data", @"^(?:(?!\p{L}:\s)[^\n""'])*\p{L}+:\s+(?!statement:)[^\n:""']+:\shost=(?<ipaddress>[^\s""']+)(?:\sport=[0-9]+)?$");
             AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "System", "MSExchange", "//Provider[@Name='MSExchangeTransport']", string.Empty, "//Data", "(?<log>LogonDenied)", "//Data", "(?<ipaddress_exact>.+)");
-            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "phpMyAdmin", "//Data", "phpMyAdmin", "//Data", @"(?<log>user\sdenied):\s+(?<username>[^\s]+)\s+\(mysql-denied\)\s+from\s+(?<ipaddress>.+)");
+            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "phpMyAdmin", "//Data", @"^phpMyAdmin", "//Data", @"^(?<log>user\sdenied):\s+(?<username>[\s\S]*)\s+\(mysql-denied\)\s+from\s+(?<ipaddress>[^\s]+)$");
             AssertEventViewerGroup(groups[i++], "0x4000000000000000", minimumWindowsMajorVersion, 0, false, "OpenSSH/Operational", "SSH", "//Data[@Name='payload']", @"^(?:(?<log>failed\s+password)\s+for\s+(?:invalid\s+user\s)?(?<username>[^\n]+)\sfrom\s+(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+ssh|(?<log>did\s+not\s+receive\s+identification\s+string)\s+from\s+(?<ipaddress>[^\s]+)|(?<log>connection\s+(?:closed|reset))\s+by\s+(?:(?:(?:invalid|authenticating)\s+user\s)?(?<username>[^\n]+)\s)?(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+\[preauth\]|(?<log>disconnected\s+from\s+authenticating\s+user)\s(?<username>[^\n]+)\s(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+\[preauth\]|(?<log>disconnected\s+from)\s+(?:invalid\s+user\s)?(?<username>[^\n]+)\s(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+\[preauth\]|(?<log>disconnected\s+from)\s+(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+\[preauth\])");
             AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, false, "Application", "SSH", "//EventID", "^0$", "//Data", "^sshd:\\spid\\s[0-9]+:\\sinvalid\\suser\\s(?<username>[^\\n]+)\\sfrom\\s(?<ipaddress>[^\\s]+)\\sport\\s[0-9]+");
             AssertEventViewerGroup(groups[i++], "0x4000000000000000", minimumWindowsMajorVersion, 0, false, "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", "RDP", "//Opcode", "^(?<log>14)$", "//Data[@Name='ClientIP' or @Name='IPString']", "(?<ipaddress>.+)");
@@ -216,7 +217,7 @@ namespace DigitalRuby.IPBanTests
             AssertEventViewerGroup(groups[i++], "0x1000000000000000", minimumWindowsMajorVersion, 0, true, "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational", "RDP", "//EventID", "^(?<log>25)$", "//Address", "(?<ipaddress>.+)", "//User", "(?<username>[^\\\\\\/]+)$");
             AssertEventViewerGroup(groups[i++], "0x4020000001000000", minimumWindowsMajorVersion, 0, true, "Microsoft-Windows-TerminalServices-Gateway/Operational", "RDP", "//EventID", "^(?<log>200)$", "//IpAddress", "(?<ipaddress>.+)", "//Username", "(?<username>[^\\\\\\/]+)$", "//AuthType", "NTLM");
             AssertEventViewerGroup(groups[i++], "0x4000000000000000", minimumWindowsMajorVersion, 0, true, "OpenSSH/Operational", "SSH", "//Data[@Name='payload']", @"^Accepted\s+(?:password|publickey)\s+for\s+(?<username>[^\s]+)\s+from\s+(?<ipaddress>[^\s]+)\s+port\s+[0-9]+\s+ssh");
-            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, true, "Application", "IPBanCustom", "//Data", @"(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,]+),\ssource:\s(?<source>[^,]+)?,\suser:\s(?<username>[^\s,]+)?");
+            AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, true, "Application", "IPBanCustom", "//Provider[@Name='IPBanCustom']", string.Empty, "//Data", @"^(?<timestamp>\d\d\d\d-\d\d-\d\d[\st]\d\d:\d\d:\d\d(?:\.\d+)?Z?)?(?:,\s)?ipban\ssuccess\slogin,\sip\saddress:\s(?<ipaddress>[^,]+),\ssource:\s(?<source>[^,]+)?,\suser:\s(?<username>[^\s,]+)?");
             AssertEventViewerGroup(groups[i++], "0x80000000000000", minimumWindowsMajorVersion, 0, true, "Application", "VNC", "//EventID", "^257$", "//Data", @"Authentication\spassed\sby\s(?<ipaddress>.+)");
             AssertEventViewerGroup(groups[i++], "0x8020000000000000", minimumWindowsMajorVersion, 0, true, "System", "RRAS", "//EventID", "^6272$", "//Data[@Name='SubjectUserName']", @"(?<username>[^\\\/]+)$", "//Data[@Name='CallingStationID']", "(?<ipaddress>.+)", "//Data[@Name='EAPType']", "\\s?secured\\spassword\\s?");
             AssertEventViewerGroup(groups[i++], "0xa0000000000000", minimumWindowsMajorVersion, 0, true, "Application", "MSSQL", "//Provider[contains(@Name,'MSSQL')]", string.Empty, "//EventID", "^(?<log>18454)$", "(//Data)[1]", "^(?<username>.+)$", "(//Data)[2]", @"\[[^\]:]+:\s?(?<ipaddress>[^\]]+)\]");

@@ -27,12 +27,14 @@ T 20230422 024700 64427cef Connection from 3.4.5.6
 T 20230422 024700 64427cef EHLO User
 T 20230422 024700 64427cef QUIT
 T 20230422 024700 64427cef Connection closed with 3.4.5.6, 0 sec. elapsed.
+
+Only the relay attempt line is matched, it has the ip address and the sender.
 	-->
 
   <FailedLoginRegex>
     <![CDATA[
-		  ^T\s(?<timestamp>[0-9]+\s[0-9]+)\s[0-9A-Z]+\sconnection\sfrom\s(?<ipaddress>[^\n]+)(?:\n|.)+?(?:(?:mail\sfrom\:\<(?<username>[^\>]+)(?:\n|.)+?relay\sattempt\sby\s(?:\n|.)+?quit(?:\n|.)+?connection\sclosed\swith\s)|(?:mglndd.+\n.*?connection\sclosed)|(?:ehlo\suser\n.*?quit\n.*?connection\sclosed\swith))
-	  ]]>
+			^E\s(?<timestamp>[0-9]+\s[0-9]+)\s[0-9A-Z]+\s(?<log>relay\sattempt)\sby\s(?<ipaddress>[^\s]+):\sfrom\s\<(?<username>[^\>\n]*)
+		]]>
   </FailedLoginRegex>
 
   <!--

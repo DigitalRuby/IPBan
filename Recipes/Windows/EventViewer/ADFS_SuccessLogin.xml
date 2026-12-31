@@ -1,4 +1,4 @@
-<!-- ADFS successful token issued 1200 or fresh credentials success 1202 -->
+<!-- ADFS successful token issued 1200 or fresh credentials success 1202. If IpAddress is a list the first ip address is used, change the regex if your proxy uses a different order. -->
 <Group>
 	<Id>ADFS_SuccessLogin</Id>
 	<Source>ADFS</Source>
@@ -8,22 +8,21 @@
 	<Expressions>
 		<Expression>
 			<XPath>//EventID</XPath>
-			<Regex>^1200|1202$</Regex>
+			<Regex>^(?:1200|1202)$</Regex>
 		</Expression>
 		<Expression>
-			<XPath>substring-before(substring-after((//EventData/Data)[2], '<UserId>'), '</UserId>')</XPath>
-			<XPath>substring-before(substring-after(//EventData/Data[2], '<UserId>'), '</UserId>')</XPath>
+			<XPath>(//EventData/Data)[2]</XPath>
 			<Regex>
 				<![CDATA[
-					(?<username>.+)
+					\<UserId\>(?<username>[^\<]+)
 				]]>
 			</Regex>
 		</Expression>
 		<Expression>
-			<XPath>substring-before(substring-after((//EventData/Data)[2], '<IpAddress>'), '</IpAddress>')</XPath>
+			<XPath>(//EventData/Data)[2]</XPath>
 			<Regex>
 				<![CDATA[
-					(?<ipaddress>.+)
+					\<IpAddress\>(?<ipaddress>[^\<,]+)
 				]]>
 			</Regex>
 		</Expression>

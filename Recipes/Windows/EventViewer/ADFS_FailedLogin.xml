@@ -1,4 +1,4 @@
-<!-- ADFS failed login token failed 1201 or fresh credential failure 1203 -->
+<!-- ADFS failed login token failed 1201 or fresh credential failure 1203. If IpAddress is a list the first ip address is used, change the regex if your proxy uses a different order. -->
 <Group>
 	<Id>ADFS_FailedLogin</Id>
 	<Source>ADFS</Source>
@@ -8,21 +8,21 @@
 	<Expressions>
 		<Expression>
 			<XPath>//EventID</XPath>
-			<Regex>^1201|1203$</Regex>
+			<Regex>^(?:1201|1203)$</Regex>
 		</Expression>
 		<Expression>
-			<XPath>substring-before(substring-after((//EventData/Data)[2], '<UserId>'), '</UserId>')</XPath>
+			<XPath>(//EventData/Data)[2]</XPath>
 			<Regex>
 				<![CDATA[
-					(?<username>.+)
+					\<UserId\>(?<username>[^\<]+)
 				]]>
 			</Regex>
 		</Expression>
 		<Expression>
-			<XPath>substring-before(substring-after((//EventData/Data)[2], '<IpAddress>'), '</IpAddress>')</XPath>
+			<XPath>(//EventData/Data)[2]</XPath>
 			<Regex>
 				<![CDATA[
-					(?<ipaddress>.+)
+					\<IpAddress\>(?<ipaddress>[^\<,]+)
 				]]>
 			</Regex>
 		</Expression>

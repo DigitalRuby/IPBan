@@ -11,15 +11,16 @@ date=2026-02-10 time=12:12:39 devname="mydevname" devid="123" eventtime=17707507
 	<Id>Fortigate</Id>
 	<Source>Fortigate</Source>
 	<PathAndMask>D:/Server/Logs/**/*.log</PathAndMask> <!-- change to your path/mask -->
+	<!-- Lines with more than one srcip field are ignored -->
 	<FailedLoginRegex>
 		<![CDATA[
-			^date=(?<timestamp_date>[0-9\-]+)\stime=(?<timestamp_time>[0-9\:]+).*login\sfailed.*user="(?<username>[^"]+)\".*srcip=(?<ipaddress>[^\s]+).*reason="(?<log>[^"]+)"
+			^(?![^\n]*srcip=[^\n]*srcip=)date=(?<timestamp_date>[0-9\-]+)\stime=(?<timestamp_time>[0-9\:]+).*login\sfailed.*user="(?<username>[^"]+)\".*srcip=(?<ipaddress>[^\s]+).*reason="(?<log>[^"]+)"
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
 	<SuccessfulLoginRegex>
 		<![CDATA[
-			^date=(?<timestamp_date>[0-9\-]+)\stime=(?<timestamp_time>[0-9\:]+).*login\ssuccessful.*user="(?<username>[^"]+)".*srcip=(?<ipaddress>[^\s]+)
+			^(?![^\n]*srcip=[^\n]*srcip=)date=(?<timestamp_date>[0-9\-]+)\stime=(?<timestamp_time>[0-9\:]+).*login\ssuccessful.*user="(?<username>[^"]+)".*srcip=(?<ipaddress>[^\s]+)
 		]]>
 	</SuccessfulLoginRegex>
 	<SuccessfulLoginRegexTimestampFormat></SuccessfulLoginRegexTimestampFormat>

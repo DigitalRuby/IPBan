@@ -5,7 +5,8 @@
 	<PathAndMask>/var/log/syslog</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^login\sfailed\sfor\suser\s'(?<username>[^']+)'\.\sreason:\s(?<log>password\sdid\snot\smatch)[^\[]+\[client:\s(?<ipaddress>[^\]]+)[^\n]*
+			^(?:(?<timestamp>\w{3}\s+\d{1,2}\s\d{2}:\d{2}:\d{2})\s)?(?:[^\n\[]*\bsqlservr(?:\[[0-9]+\])?:\s[^\n]*?)?login\sfailed\sfor\suser\s'(?<username>[^\n]*)'\.\s
+			reason:\s(?<log>password\sdid\snot\smatch|could\snot\sfind\sa\slogin)[^\[\n]*\[client:\s(?<ipaddress>[^\]\s]+)\][^\S\n]*$
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>

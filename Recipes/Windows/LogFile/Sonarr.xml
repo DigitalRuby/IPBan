@@ -1,3 +1,12 @@
+ <!--
+ Sonarr logins
+
+ Failed...
+ 2024-01-01 10:11:12.1|Warn|Auth|Auth-Failure ip 1.2.3.4 username 'username'
+
+ Success, only in sonarr.debug.txt when the log level is debug, add that file to the path and mask if you want these...
+ 2024-01-01 10:11:12.1|Debug|Auth|Auth-Success ip 1.2.3.4 username 'username'
+ -->
  <LogFile>
  	<Id>Sonarr</Id>
 
@@ -6,12 +15,17 @@
         <Recursive>true</Recursive>
         <FailedLoginRegex>
           <![CDATA[
-              (?<timestamp>.+?)\|Warn\|Auth\|(?<log>Auth-Failure)\sip\s(?<ipaddress>.+?)\s.+\s(?<username>.+)
+              ^(?<timestamp>[^\|\n]+)\|Warn\|Auth\|(?<log>Auth-Failure)\sip\s(?<ipaddress>[^\s]+)\susername\s(?<username>[^\n]+)
           ]]>
         </FailedLoginRegex>
+        <SuccessfulLoginRegex>
+          <![CDATA[
+              ^(?<timestamp>[^\|\n]+)\|Debug\|Auth\|Auth-Success\sip\s(?<ipaddress>[^\s]+)\susername\s(?<username>[^\n]+)
+          ]]>
+        </SuccessfulLoginRegex>
         <PlatformRegex>Windows</PlatformRegex>
         <PingInterval>10000</PingInterval>
-        <MaxFileSize>16777216</MaxFileSize>
+        <MaxFileSize>0</MaxFileSize>
         <FailedLoginThreshold>0</FailedLoginThreshold>
 
     </LogFile>

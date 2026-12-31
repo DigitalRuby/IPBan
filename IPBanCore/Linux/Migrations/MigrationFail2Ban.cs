@@ -382,7 +382,7 @@ public static class MigrateFail2Ban
                                 new XElement("SuccessfulLoginRegex"),
                                 new XElement("PlatformRegex", "Linux"),
                                 new XElement("PingInterval", "10000"),
-                                new XElement("MaxFileSize", "16777216"),
+                                new XElement("MaxFileSize", "0"),
                                 new XElement("FailedLoginThreshold", j.FailedLoginThreshold?.ToString() ?? "0")
                             )
                         )

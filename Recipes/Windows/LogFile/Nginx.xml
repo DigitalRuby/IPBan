@@ -1,5 +1,8 @@
-<!-- Bad IIS requests on Windows
+<!-- Failed basic auth logins and missing files for nginx on Windows
+Lines with more than one client field are ignored.
+
 Examples:
+2022/04/15 14:29:08 [error] 9808#9932: *122063 user "admin": password mismatch, client: 80.81.81.81, server: localhost:80, request: "GET / HTTP/1.1", host: "193.117.XX.XXX"
 2022/04/15 14:29:08 [error] 9808#9932: *122064 user "user" was not found in "C:\NGINX\conf\basicAuth\.htpasswd", client: 81.81.81.81, server: localhost:80, request: "GET / HTTP/1.1", host: "193.117.XX.XXX", referrer: "http://193.187.XX.XXX/"
 2022/04/15 14:29:08 [error] 9808#9932: *122065 user "user" was not found in "C:\NGINX\conf\basicAuth\.htpasswd", client: 82.81.81.81, server: localhost:80, request: "GET / HTTP/1.1", host: "113.117.XX.XXX", referrer: "http://193.187.XX.XXX/"
 2022/04/15 14:29:08 [error] 9808#9932: *122066 user "user" was not found in "C:\NGINX\conf\basicAuth\.htpasswd", client: 83.81.81.81, server: localhost:80, request: "GET / HTTP/1.1", host: "114.117.XX.XXX", referrer: http://193.187.XX.XXX/
@@ -11,7 +14,10 @@ Examples:
 	<PathAndMask>c:/NGINX/logs/error.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp>[^\[]+)\[.*\s(?:(?<log>system\scannot\sfind).*|user\s"(?<username>[^"]+)"\swas\s(?<log>not\sfound).*)\sclient:\s(?<ipaddress>[^\s,]+)[^\n]*$
+			^(?<timestamp>[^\[\n]+)\[error\]\s[0-9]+\#[0-9]+:\s(?:\*[0-9]+\s)?(?:
+			user\s"(?<username>[^"\n]*)"(?:\swas\s(?<log>not\sfound)\sin\s"[^"\n]*"|:\s(?<log>password\smismatch))|
+			[^"\n]*"[^"\n]*"[^"(\n]*\([0-9]+:\s[^()\n]*(?<log>system\scannot\sfind)[^()\n]*\)
+			),\sclient:\s(?<ipaddress>[^\s,]+),(?![^\n]*(?:"|mismatch|\)),\sclient:\s)[^\n]*$
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>

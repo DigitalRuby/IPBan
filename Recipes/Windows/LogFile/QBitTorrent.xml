@@ -6,17 +6,17 @@
         <Recursive>true</Recursive>
         <FailedLoginRegex>
           <![CDATA[
-              \s(?<timestamp>[^\s]+)\s-\sWebAPI\s(?<log>login\sfailure).*IP:\s(?<ipaddress>[^\s]+),\susername:\s(?<username>[^\n]+)
-          ]]>
+			^(?:\([A-Z]\)\s)?(?<timestamp>[^\s]+)\s-\sWebAPI\s(?<log>login\sfailure)[^\n]*?\sIP:\s(?<ipaddress>[^\s,]+),\susername:\s(?<username>[^\n]*)
+		]]>
         </FailedLoginRegex>
         <SuccessfulLoginRegex>
           <![CDATA[
-              \s(?<timestamp>[^\s]+)\s-\sWebAPI\slogin\ssuccess\.\sIP:\s(?<ipaddress>[^\s]+)
-          ]]>
+			^(?:\([A-Z]\)\s)?(?<timestamp>[^\s]+)\s-\sWebAPI\slogin\ssuccess\.\sIP:\s(?<ipaddress>[^\s]+)
+		]]>
         </SuccessfulLoginRegex>
         <PlatformRegex>Windows</PlatformRegex>
         <PingInterval>10000</PingInterval>
-        <MaxFileSize>16777216</MaxFileSize>
+        <MaxFileSize>0</MaxFileSize>
         <FailedLoginThreshold>0</FailedLoginThreshold>
 
     </LogFile>

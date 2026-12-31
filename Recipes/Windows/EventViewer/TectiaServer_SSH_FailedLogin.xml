@@ -27,9 +27,13 @@ Failure:
 	<Id>TectiaServer_SSH_FailedLogin</Id>
 	<Source>SSH</Source>
 	<Keywords>0x90000000000000</Keywords>
-	<Path>SSH Tectia Server</Path>
+	<Path>Application</Path>
 	<FailedLoginThreshold>0</FailedLoginThreshold>
 	<Expressions>
+		<Expression>
+			<XPath>//Provider[@Name='SSH Tectia Server']</XPath>
+			<Regex></Regex>
+		</Expression>
 		<Expression>
 			<XPath>//EventID</XPath>
 			<Regex>^0$</Regex>
@@ -38,7 +42,7 @@ Failure:
 			<XPath>(//EventData/Data)[1]</XPath>
 			<Regex>
 				<![CDATA[
-					^411\sLogin_failure,\sUsername:\s(?<username>[^,]+),.*Dst\sIP:\s(?<ip_address>[^\,]+)
+					^411\sLogin_failure,\sUsername:\s(?<username>[^,]*),.*\sSrc\sIP:\s(?<ipaddress>[^\s,]+),\sDst\sIFace:
 				]]>
 			</Regex>
 		</Expression>

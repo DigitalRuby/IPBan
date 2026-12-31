@@ -107,6 +107,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Include="..\Recipes\**\*" Link="Recipes\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<None Update="TestData\EventViewer\Files\1.1.1.1\*.xml">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>

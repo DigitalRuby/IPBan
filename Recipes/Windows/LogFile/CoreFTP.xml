@@ -1,20 +1,29 @@
-<!-- Core FTP server, Windows -->
+<!--
+Core FTP server, Windows
+
+Success, the line may start with the server number...
+[20181108 13:01:25] [1.2.3.4] USER-PASS (username) success
+[#1] [20170325 13:17:46] [1.2.3.4] USER-PASS (username) success
+
+Failed...
+[20181108 13:01:25] [1.2.3.4] password sent, failed...
+-->
 <LogFile>
 	<Id>CoreFTP</Id>
 	<Source>CoreFTP</Source>
 	<PathAndMask>C:\Program Files\CoreFTPServer\logs\{year-local}{month-local}*.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^\[(?<timestamp>\d{8} \d\d:\d\d:\d\d)\]\s+\[(?<ipaddress>\d+\.\d+\.\d+\.\d+)\]\s(?<log>password\ssent,\sfailed)\.\.\..*$
+			^(?:\[\#[0-9]+\]\s+)?\[(?<timestamp>\d{8} \d\d:\d\d:\d\d)\]\s+\[(?<ipaddress>\d+\.\d+\.\d+\.\d+)\]\s(?<log>password\ssent,\sfailed)\.\.\..*$
 		]]>
 	</FailedLoginRegex>
-	<FailedLoginRegexTimestampFormat>YYYYMMdd HH:mm:ss</FailedLoginRegexTimestampFormat>
+	<FailedLoginRegexTimestampFormat>yyyyMMdd HH:mm:ss</FailedLoginRegexTimestampFormat>
 	<SuccessfulLoginRegex>
 		<![CDATA[
-	^\[(?<timestamp>\d{8} \d\d:\d\d:\d\d)\]\s+\[(?<ipaddress>\d+\.\d+\.\d+\.\d+)\]\sUSER-PASS\s\((?<username>[^)]+)\)\ssuccess.*$
+	^(?:\[\#[0-9]+\]\s+)?\[(?<timestamp>\d{8} \d\d:\d\d:\d\d)\]\s+\[(?<ipaddress>\d+\.\d+\.\d+\.\d+)\]\sUSER-PASS\s\((?<username>[^)]+)\)\ssuccess.*$
 		]]>
 	</SuccessfulLoginRegex>
-	<SuccessfulLoginRegexTimestampFormat>YYYYMMdd HH:mm:ss</SuccessfulLoginRegexTimestampFormat>
+	<SuccessfulLoginRegexTimestampFormat>yyyyMMdd HH:mm:ss</SuccessfulLoginRegexTimestampFormat>
 	<PlatformRegex>Windows</PlatformRegex>
 	<PingInterval>10000</PingInterval>
 	<MaxFileSize>0</MaxFileSize>

@@ -25,6 +25,7 @@ SOFTWARE.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace DigitalRuby.IPBanCore
@@ -34,6 +35,9 @@ namespace DigitalRuby.IPBanCore
     /// </summary>
     public class IPBanLogFileScanner : LogFileScanner
     {
+        private static readonly TimeSpan lineMatchTimeout = TimeSpan.FromMilliseconds(100.0);
+        private static readonly TimeSpan lineParsingMaxTime = TimeSpan.FromSeconds(10.0);
+
         private readonly IIPAddressEventHandler eventHandler;
         private readonly IDnsLookup dns;
         private readonly string regexFailureString;
@@ -142,6 +146,51 @@ namespace DigitalRuby.IPBanCore
         private void ParseRegex(Regex regex, string text, bool successful, string timestampFormat)
         {
             List<IPAddressLogEvent> events = [];
+            try
+            {
+                FindEvents(regex, text, successful, timestampFormat, events);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // try again line by line, expressions that span multiple lines will not match here
+                Logger.Warn("Regex timeout parsing log text for {0}, parsing line by line{1}", PathAndMask,
+                    string.IsNullOrWhiteSpace(Id) ? string.Empty : ", id: " + Id);
+                events.Clear();
+                FindEventsByLine(regex, text, successful, timestampFormat, events);
+            }
+            eventHandler.AddIPAddressLogEvents(events);
+        }
+
+        private void FindEventsByLine(Regex regex, string text, bool successful, string timestampFormat, List<IPAddressLogEvent> events)
+        {
+            Regex lineRegex = new(regex.ToString(), regex.Options & ~RegexOptions.Compiled, lineMatchTimeout);
+            Stopwatch timer = Stopwatch.StartNew();
+            int skipped = 0;
+            foreach (string line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                // limit total time
+                if (timer.Elapsed > lineParsingMaxTime)
+                {
+                    skipped++;
+                    continue;
+                }
+                try
+                {
+                    FindEvents(lineRegex, "\n" + line + "\n", successful, timestampFormat, events);
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    skipped++;
+                }
+            }
+            if (skipped != 0)
+            {
+                Logger.Warn("Skipped {0} lines that took too long to parse for {1}", skipped, PathAndMask);
+            }
+        }
+
+        private void FindEvents(Regex regex, string text, bool successful, string timestampFormat, List<IPAddressLogEvent> events)
+        {
             IPAddressEventType type = (successful ? IPAddressEventType.SuccessfulLogin : IPAddressEventType.FailedLogin);
             foreach (IPAddressLogEvent info in IPBanRegexParser.GetIPAddressEventsFromRegex(regex, text, timestampFormat, type, Source, dns))
             {
@@ -167,7 +216,6 @@ namespace DigitalRuby.IPBanCore
                 Logger.Debug("Log file found match, ip: {0}, user: {1}, source: {2}, count: {3}, type: {4}{5}",
                     info.IPAddress, info.UserName, info.Source, info.Count, info.Type, info.IdLogSuffix);
             }
-            eventHandler.AddIPAddressLogEvents(events);
         }
     }
 }

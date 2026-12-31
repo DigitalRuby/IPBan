@@ -1,11 +1,19 @@
-<!-- Joomla errors, Windows -->
+<!--
+Joomla errors, Windows
+
+Examples:
+2017-04-19T14:50:09+00:00	INFO 1.2.3.4	joomlafailure	Username and password do not match or you do not have an account yet.
+2021-08-24T13:47:54+00:00	INFO 1.2.3.4	joomlafailure	Username and password do not match or you do not have an account yet. ("admin")
+
+Joomla does not write successful logins to this file.
+-->
 <LogFile>
 	<Id>JoomlaErrors</Id>
 	<Source>Joomla</Source>
 	<PathAndMask>C:/Users/Administrator/WEB/WWW/**/administrator/logs/error.php</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp>.+)\d.+INFO\s(?<ipaddress>.+)\D(?<log>joomlafailure)\D
+			^(?<timestamp>\d\d\d\d-\d\d-\d\d[T\s][^\s]+)\s+INFO\s+(?<ipaddress>[^\s]+)\s+(?<log>joomlafailure)\s(?:[^\n]*\("(?<username>[^\n]*)"\)[^\S\n]*$)?
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>

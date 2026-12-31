@@ -12,17 +12,19 @@
   </PathAndMask>
 
   <!--
+	The ip address is only on the closing line, which is matched to the error by its session (i.e. SMTP-IN:00004CFF)
 	2021-03-13 21:48:06 +0100 02 Server2019 SMTP-IN:00004CFF: Authentication error for user 'notexists@domain.com': Account not found locally
 	2021-03-13 21:48:06 +0100 08 Server2019 SMTP-IN:00004CFF: closing session from [44.44.44.44:51979]
   
   2021-03-14 19:19:45 +0100 02 Server2019 SMTP-IN:00005784: Authentication error for user 'exists@domain.com': Invalid password
-	2021-03-14 19:19:45 +0100 08 Server2019 IMAP:00005783: Closing connection from [55.55.55.55:58221]
+	2021-03-14 19:19:45 +0100 08 Server2019 SMTP-IN:00005784: Closing connection from [55.55.55.55:58221]
 	-->
 
   <FailedLoginRegex>
     <![CDATA[
-		  ^(?<timestamp>.*?)\s[0-9][0-9]\s.*?(?<log>Authentication\serror\sfor\suser)\s'(?<username>[^']+)'.*?Closing\s(?:connection|session)\sfrom\s\[(?<ipaddress>[^:]+)
-	  ]]>
+			^(?<timestamp>\d{4}-\d\d-\d\d\s\d\d:\d\d:\d\d\s[+\-]\d{4})\s[0-9][0-9]\s[^\s]+\s(?<session>[A-Z0-9\-]+:[0-9A-F]+):\s(?<log>Authentication\serror\sfor\suser)\s'(?<username>[^\n]*)'[^\n]*\n
+			(?=(?:[^\n]*\n){0,50}?(?:[^\s]+\s){5}\k<session>:\sClosing\s(?:connection|session)\sfrom\s\[(?<ipaddress>[^\]\s]+)\])
+		]]>
   </FailedLoginRegex>
 
   <!--
@@ -32,8 +34,9 @@
 
   <SuccessfulLoginRegex>
     <![CDATA[
-		  ^(?<timestamp>.*?)\s[0-9][0-9]\s.*?\sconnection\saccepted\sfrom\s\[(?<ipaddress>[^:]+).*?User\s\[(?<username>[^\]]+)\]\ssuccessfully\sauthorized
-	  ]]>
+			^(?<timestamp>\d{4}-\d\d-\d\d\s\d\d:\d\d:\d\d\s[+\-]\d{4})\s[0-9][0-9]\s[^\s]+\s(?<session>[A-Z0-9\-]+:[0-9A-F]+):\s[^\n]*?connection\saccepted\sfrom\s\[(?<ipaddress>[^\]\s]+)\][^\n]*\n
+			(?=(?:[^\n]*\n){0,50}?(?:[^\s]+\s){5}\k<session>:\sUser\s\[(?<username>[^\]\n]+)\]\ssuccessfully\sauthorized)
+		]]>
   </SuccessfulLoginRegex>
 
   <!-- Specify specific platforms here (Windows or Linux) -->

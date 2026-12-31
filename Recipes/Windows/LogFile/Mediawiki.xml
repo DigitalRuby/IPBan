@@ -1,6 +1,6 @@
 <!--
 MediaWiki authentication log - IPBan recipe
-Log path: E:\MediaWikiLogs\auth.txt
+Log path: E:\MediaWikiLogs\auth.log
 Sample lines:
   2026-06-16 11:48:28 MachineName db: FAIL user=Bob ip=0.0.0.0
   2026-06-16 11:48:28 MachineName db: SUCCESS user=Bob ip=0.0.0.0
@@ -16,13 +16,13 @@ Captured groups: ipaddress, username, timestamp
 	<PathAndMask>E:/MediaWikiLogs/auth.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})\s.*?:\s+(?:FAIL|ATTEMPT)\s+user=(?<username>\S*)\s+ip=(?<ipaddress>\S+)
+			^(?<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})\s[^\n:]*:\s+(?:FAIL|ATTEMPT)\s+user=(?<username>[^\n]*)\sip=(?<ipaddress>[^\s]+)[^\S\n]*$
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat>yyyy-MM-dd HH:mm:ss</FailedLoginRegexTimestampFormat>
 	<SuccessfulLoginRegex>
 		<![CDATA[
-			^(?<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})\s.*?:\s+SUCCESS\s+user=(?<username>\S*)\s+ip=(?<ipaddress>\S+)
+			^(?<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2})\s[^\n:]*:\s+SUCCESS\s+user=(?<username>[^\n]*)\sip=(?<ipaddress>[^\s]+)[^\S\n]*$
 		]]>
 	</SuccessfulLoginRegex>
 	<SuccessfulLoginRegexTimestampFormat>yyyy-MM-dd HH:mm:ss</SuccessfulLoginRegexTimestampFormat>

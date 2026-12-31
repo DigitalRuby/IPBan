@@ -21,8 +21,8 @@
 
 	<FailedLoginRegex>
 	  <![CDATA[
-		  Authentication\s+request\s+for\s+\S+?(?<username>[^\s]+)\S+\s+has\s+been\s+(?<log>denied)\s+\(IP:\s+"(?<ipaddress>[^,]+)"\)
-	  ]]>
+			Authentication\s+request\s+for\s+(?<username>[^\n]+)\s+has\s+been\s+(?<log>denied)\s+\(IP:\s+"?(?<ipaddress>[^\s",\)]+)"?\)\.?[^\S\n]*$
+		]]>
 	</FailedLoginRegex>
 
 	<!-- For a SuccessfulLoginRegex, this will be a successful login and handled differently (IPBAN PRO only) -->
@@ -42,8 +42,8 @@
 	<!-- How often to parse and check for new files, etc. - in milliseconds -->
 	<PingInterval>10000</PingInterval>
 
-	<!-- 16 MB max size before deleting files and starting over -->
-	<MaxFileSize>16777216</MaxFileSize>
+	<!-- Max size before the file is truncated, 0 to never truncate -->
+	<MaxFileSize>0</MaxFileSize>
 
 	<!-- Override failed login threshold or leave 0 for default -->
 	<FailedLoginThreshold>0</FailedLoginThreshold>

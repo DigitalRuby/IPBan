@@ -1,18 +1,19 @@
 <!-- Two PHP scripts will need to be placed in /path/to/Filerun/customizables/events
+Keep the log itself outside of the web root.
 
 __________'login.php'_____________
 <?php
 
 $logEntry = date('Y-m-d H:i:sO').' Successful login from '.$data['IP']; 
 
-error_log("$logEntry \n", 3, '/path/to/Filerun/customizables/events/log.txt');
+error_log("$logEntry \n", 3, '/path/outside/webroot/filerun-events.log');
 ___________________________________
 ________'login_failed.php'_________
 <?php
 
-$logEntry = date('Y-m-d H:i:sO').' - '.$data['IP'].' - '.$data['username'].' - '.$data['error'].' - '.$data['errorCode']; 
+$logEntry = date('Y-m-d H:i:sO').' - '.$data['IP'].' - '.preg_replace('/[\r\n]+/', ' ', $data['username']).' - '.$data['error'].' - '.$data['errorCode']; 
 
-error_log("$logEntry \n", 3, '/path/to/Filerun/customizables/events/log.txt');
+error_log("$logEntry \n", 3, '/path/outside/webroot/filerun-events.log');
 ____________________________________
  -->
     <!-- Filerun
@@ -26,18 +27,18 @@ ____________________________________
       	<Id>Filerun</Id>
 
         <Source>Filerun</Source>
-        <PathAndMask>path/to/Filerun/customizables/events/log.txt</PathAndMask>
+        <PathAndMask>/path/outside/webroot/filerun-events.log</PathAndMask>
         <FailedLoginRegex>
           <![CDATA[
-            (?<timestamp>\d\d\d\d-\d\d-\d\d\s\d\d:\d\d:\d\d)[^\s]+\s-\s(?<ipaddress>.*)\s-\s(?<username>[^\s]+)\s-\s(?<log>Invalid\susername\sor\spassword)
-          ]]>
+            ^(?<timestamp>\d\d\d\d-\d\d-\d\d\s\d\d:\d\d:\d\d)[^\s]*\s-\s(?<ipaddress>[^\s]+)\s-\s(?<username>[^\n]*)\s-\s(?<log>Invalid\susername\sor\spassword)
+           ]]>
         </FailedLoginRegex>
         <SuccessfulLoginRegex>
           <![CDATA[
-            (?<timestamp>\d\d\d\d-\d\d-\d\d\s\d\d:\d\d:\d\d)[^\s]+\sSuccessful\slogin\sfrom\s(?<ipaddress>[^\s]+)
-          ]]>
+            ^(?<timestamp>\d\d\d\d-\d\d-\d\d\s\d\d:\d\d:\d\d)[^\s]*\sSuccessful\slogin\sfrom\s(?<ipaddress>[^\s]+)
+           ]]>
         </SuccessfulLoginRegex>
-        <PlatformRegex>Windows</PlatformRegex>
+        <PlatformRegex>Windows|Linux</PlatformRegex>
         <PingInterval>10000</PingInterval>
         <MaxFileSize>0</MaxFileSize>
         <FailedLoginThreshold>5</FailedLoginThreshold>

@@ -28,16 +28,17 @@ Example success logins:
 	</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp>.+Z).*\srecording\sfailed\slogin\sfor\suser\s(?<username>[^\s]+)\sfrom\sip\s(?<ipaddress>[^\s]+)|
-			^(?:\([0-9]+\)\s)?(?<timestamp>.+)\s\-\s.*\((?<ipaddress>[^\)]+)\).*\s331\spassword\srequired\sfor\s(?<username>[^\s]+)\n.*\spass\s.*\n.*\s530\slogin\sor\spassword\sincorrect|
-			^[^\s]+\s(?<timestamp>[0-9\.]+\s[0-9:]+)\s[^\s]+\s\([^\)]+\)\s\((?<ipaddress>[^\)]+)\)[^\s]+\s500\ssyntax\serror,\scommand\sunrecognized
+			^(?<timestamp>[^\s]+Z)\s[^\n]*?\srecording\sfailed\slogin\sfor\suser\s(?<username>[^\n]*)\sfrom\sip\s(?<ipaddress>[^\s]+)[^\S\n]*$|
+			^(?:(?<session>\([0-9]+\))\s)?(?<timestamp>[^\n\(]+?)\s\-\s\([^)\n]*\)\s\((?<ipaddress>[^\)\s]+)\)>\s331\spassword\srequired\sfor\s(?<username>[^\n]+)\n
+			(?(session)\k<session>)[^\n]*\spass\s[^\n]*\n(?(session)\k<session>)[^\n]*\)>\s530\slogin\sor\spassword\sincorrect|
+			^[^\s]+\s(?<timestamp>[0-9\.]+\s[0-9:]+)\s[^\s]+\s\([^\)\n]+\)\s\((?<ipaddress>[^\)\s]+)\)>\s500\ssyntax\serror,\scommand\sunrecognized
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
 	<SuccessfulLoginRegex>
 		<![CDATA[
-			^(?<timestamp>.+Z).*ftp\ssession\s[0-9]+\s(?<ipaddress>[^\s]+)\s(?<username>[^\]]+)\]\s230\slogin\ssuccessful|
-			^(?:\([0-9]+\)\s)?(?<timestamp>.+)\s\-\s(?<username>[^\s]+)\s\((?<ipaddress>[^\)]+)\).*\s230\slogged\son
+			^(?<timestamp>[^\s]+Z)\s[^\n\[]*\[ftp\ssession\s[0-9]+\s(?<ipaddress>[^\s]+)\s(?<username>[^\]\n]+)\]\s230\slogin\ssuccessful|
+			^(?:\([0-9]+\)\s)?(?<timestamp>[^\n\(]+?)\s\-\s(?<username>[^\s]+)\s\((?<ipaddress>[^\)\s]+)\)>\s230\slogged\son
 		]]>
 	</SuccessfulLoginRegex>
 	<SuccessfulLoginRegexTimestampFormat></SuccessfulLoginRegexTimestampFormat>

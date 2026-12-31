@@ -5,7 +5,8 @@
 	<PathAndMask>C:/Program Files/Apache/logs/error.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^\[(?<timestamp>[^\]]+)\](.+\:(?<log>error)\])(.+\[client\s(?<ipaddress>[^:]+))
+			^\[(?<timestamp>[^\]\n]+)\]\s\[[^\]\n]*:(?<log>error)\](?:\s\[(?!client\s)[^\]\n]*\])*(?:\s\([^)\n]*\)[^\[\n]*)?\s?
+			\[client\s(?:(?<ipaddress>[0-9\.]+)(?::[0-9]+)?|(?<ipaddress>[0-9a-f:\.]+):[0-9]+)\]
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat>ddd MMM dd HH:mm:ss.ffffff yyyy</FailedLoginRegexTimestampFormat>

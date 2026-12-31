@@ -22,6 +22,6 @@ Example:
    <SuccessfulLoginLogLevel>Warning</SuccessfulLoginLogLevel>
    <PlatformRegex><![CDATA[Windows]]></PlatformRegex>
    <PingInterval>10000</PingInterval>
-   <MaxFileSize>16777216</MaxFileSize>
+   <MaxFileSize>0</MaxFileSize>
    <FailedLoginThreshold>0</FailedLoginThreshold>
 </LogFile>

@@ -21,13 +21,15 @@ Success example:
 	<PathAndMask>C:/inetpub/logs/LogFiles/FTPSVC3/*.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^(?<timestamp_utc>[0-9A-Z\-]+\s[0-9\:]+)\s(?<ipaddress>[^\s]+)\s.*\sUSER\s(?<username>[^\s]+)[^\n]+\n.*\sPASS\s[^\s]+\s[45][^\n]+\n?
+			^(?<timestamp_utc>[0-9A-Z\-]+\s[0-9\:]+)\s(?<ipaddress>[^\s]+)\s[^\s]+\s[^\s]+\s[0-9]+\sUSER\s(?<username>[^\s]+)\s[0-9]+\s[0-9]+\s[0-9]+\s(?<session>[^\s]+)[^\n]*\n
+			(?=(?:(?![^\n]*\sPASS\s[^\n]*\s\k<session>\s)[^\n]*\n){0,25}?(?:[^\s]+\s){5}[0-9]+\sPASS\s[^\s]+\s[45][0-9]*\s[0-9]+\s[0-9]+\s\k<session>\s)
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>
 	<SuccessfulLoginRegex>
 		<![CDATA[
-			^(?<timestamp_utc>[0-9A-Z\-]+\s[0-9\:]+)\s(?<ipaddress>[^\s]+)\s.*\sUSER\s(?<username>[^\s]+)\s[^\n]*\n.*\sPASS\s[^\s]+\s2[^\n]+\n?
+			^(?<timestamp_utc>[0-9A-Z\-]+\s[0-9\:]+)\s(?<ipaddress>[^\s]+)\s[^\s]+\s[^\s]+\s[0-9]+\sUSER\s(?<username>[^\s]+)\s[0-9]+\s[0-9]+\s[0-9]+\s(?<session>[^\s]+)[^\n]*\n
+			(?=(?:(?![^\n]*\sPASS\s[^\n]*\s\k<session>\s)[^\n]*\n){0,25}?(?:[^\s]+\s){5}[0-9]+\sPASS\s[^\s]+\s2[0-9]*\s[0-9]+\s[0-9]+\s\k<session>\s)
 		]]>
 	</SuccessfulLoginRegex>
 	<SuccessfulLoginRegexTimestampFormat></SuccessfulLoginRegexTimestampFormat>

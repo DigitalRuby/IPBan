@@ -270,8 +270,17 @@ namespace DigitalRuby.IPBanCore
                         {
                             try
                             {
-                                Logger.Warn("Truncating log file over max size: {0}", file.FileName);
-                                using var _ = new FileStream(file.FileName, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite);
+                                // only truncate regular files
+                                using var truncateStream = new FileStream(file.FileName, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+                                if (IsLinked(file.FileName))
+                                {
+                                    Logger.Warn("Not truncating log file over max size because its path contains a link: {0}", file.FileName);
+                                }
+                                else
+                                {
+                                    Logger.Warn("Truncating log file over max size: {0}", file.FileName);
+                                    truncateStream.SetLength(0);
+                                }
                             }
                             catch
                             {
@@ -427,6 +436,33 @@ namespace DigitalRuby.IPBanCore
             catch
             {
             }
+        }
+
+        /// <summary>
+        /// Check if a file is reached through a link
+        /// </summary>
+        /// <param name="fileName">File name</param>
+        /// <returns>True if the file, or on Windows any folder in the path, is a symbolic link or junction</returns>
+        private static bool IsLinked(string fileName)
+        {
+            FileInfo info = new(fileName);
+            if (info.LinkTarget is not null)
+            {
+                return true;
+            }
+
+            // system folders such as /var are often links on other platforms, so only check folders on Windows
+            if (OperatingSystem.IsWindows())
+            {
+                for (DirectoryInfo dir = info.Directory; dir is not null; dir = dir.Parent)
+                {
+                    if (dir.LinkTarget is not null)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private static long FlushFile(string fileName)

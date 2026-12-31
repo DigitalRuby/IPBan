@@ -1,6 +1,7 @@
 # can run on Linux, use https://learn.microsoft.com/en-us/powershell/scripting/install/install-ubuntu?view=powershell-7.2
-# C:/Program Files/PowerShell/7/pwsh.exe|C:/SCRIPTS/cloudflareban/CloudflareUnban.ps1 -Ip &quot;###IPADDRESS###&quot;
-# Cloudflare unblock.ps1 
+# C:/Program Files/PowerShell/7/pwsh.exe|-NoProfile -File C:/SCRIPTS/cloudflareban/CloudflareUnblock.ps1 -Ip &quot;###IPADDRESS###&quot;
+# -File passes the parameters to the script as is
+# Cloudflare unblock.ps1
 Param(
     [Parameter(Mandatory=$true)]
     [string]$Ip
@@ -13,7 +14,19 @@ $score = 40
 
 $date=Get-Date
 $logdate=get-date -format yyyy-MM-dd
-$logfile="$PSScriptRoot\Cloudflare-$logdate.log"
+$logfile = "$PSScriptRoot\Cloudflare-$logdate.log"
+
+# Parse the IP address
+$addr = $null
+if (-not [System.Net.IPAddress]::TryParse($Ip, [ref] $addr)) {
+    Write-Output "$date Ignoring invalid IP address" >> $logfile
+    exit 1
+}
+$Ip = $addr.ToString()
+
+# Check if IP is IPv4 or IPv6
+$ipv = if ($addr.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { "ip6" } else { "ip" }
+
 Write-Output "$date Unblock task started..." >> $logfile
 
 # Check against AbuseIPDB, Helpful so as not to unban known abusive IPs, Remove "<#" and "#>" to use this
@@ -37,7 +50,7 @@ If ($score –lt $confidence) {
 #>
 # Get ID of Cloudflare block rule
 Try {
-	$id=Invoke-RestMethod -UseBasicParsing -Uri "https://api.cloudflare.com/client/v4/user/firewall/access_rules/rules?page=1&per_page=20&mode=block&configuration.target=ip&configuration.value=$ip&match=all&order=mode&direction=desc" -Method 'GET' -Headers @{'Accept'='application/json';'X-Auth-Email'="$email";'X-Auth-Key'="$cfapikey"} |
+	$id=Invoke-RestMethod -UseBasicParsing -Uri "https://api.cloudflare.com/client/v4/user/firewall/access_rules/rules?page=1&per_page=20&mode=block&configuration.target=$ipv&configuration.value=$Ip&match=all&order=mode&direction=desc" -Method 'GET' -Headers @{'Accept'='application/json';'X-Auth-Email'="$email";'X-Auth-Key'="$cfapikey"} |
               % {$_.result.id}
 } catch {
 	$message = $_
@@ -47,6 +60,10 @@ Try {
 }
 
 Write-Output "$date Got ID of block rule: $id" >> $logfile
+if (-not $id) {
+	Write-Output "$date No block rule found for $Ip, nothing to remove" >> $logfile
+	exit 0
+}
 
 # Remove ban
 Try {

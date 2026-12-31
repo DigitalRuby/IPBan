@@ -338,7 +338,7 @@ namespace DigitalRuby.IPBanCore
                 catch (Exception ex)
                 {
                     Logger.Error("Failed to load event viewer expressions of type " + typeof(T).FullName, ex);
-                    eventViewerExpressions = new T { Groups = [] };
+                    eventViewerExpressions = new T { Groups = ParseValidEntries<EventViewerExpressionGroup>(node, "Groups/Group") };
                 }
                 foreach (EventViewerExpressionGroup group in eventViewerExpressions.Groups)
                 {
@@ -352,6 +352,31 @@ namespace DigitalRuby.IPBanCore
             return eventViewerExpressions;
         }
 
+        /// <summary>
+        /// Parse entries one at a time, skipping the ones that are not valid. Used when a section fails to load.
+        /// </summary>
+        [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "jjxtra")]
+        private static List<T> ParseValidEntries<T>(XmlNode node, string path) where T : class
+        {
+            List<T> entries = [];
+            XmlSerializer deserializer = new(typeof(T));
+            foreach (XmlNode entryNode in node.SelectNodes(path))
+            {
+                try
+                {
+                    if (deserializer.Deserialize(new XmlNodeReader(entryNode)) is T entry)
+                    {
+                        entries.Add(entry);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "Skipping invalid config entry {0}, id: {1}", path, entryNode["Id"]?.InnerText);
+                }
+            }
+            return entries;
+        }
+
         [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "jjxtra")]
         private static readonly XmlSerializer logFileDeserializer = new(typeof(IPBanLogFilesToParse));
 
@@ -359,9 +384,9 @@ namespace DigitalRuby.IPBanCore
         private static IPBanLogFileToParse[] ParseLogFiles(XmlDocument doc, string path)
         {
             IPBanLogFileToParse[] logFiles;
+            XmlNode logFilesToParseNode = doc.SelectSingleNode(path);
             try
             {
-                XmlNode logFilesToParseNode = doc.SelectSingleNode(path);
                 if (logFilesToParseNode != null && logFileDeserializer.Deserialize(new XmlNodeReader(logFilesToParseNode)) is IPBanLogFilesToParse logFilesToParse)
                 {
                     logFiles = logFilesToParse.LogFiles;
@@ -374,7 +399,7 @@ namespace DigitalRuby.IPBanCore
             catch (Exception ex)
             {
                 Logger.Error("Failed to load log files from xml", ex);
-                logFiles = emptyLogFilesToParseArray;
+                logFiles = [.. ParseValidEntries<IPBanLogFileToParse>(logFilesToParseNode, "LogFiles/LogFile")];
             }
             return logFiles;
         }

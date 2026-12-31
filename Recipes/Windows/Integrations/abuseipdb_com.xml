@@ -9,8 +9,9 @@ Prerequisities:
  - AbuseIPDB account & API key (please change below)
  - Task scheduler job every 5 hours (don't hit the daily limit of your subscription):
      - command: pwsh.exe
-     - args: -Command "Invoke-WebRequest -Uri 'https://api.abuseipdb.com/api/v2/blacklist?key=MYAPIKEY&plaintext&limit=10000' -OutFile C:\windows\temp\abuseipdb_blacklist.txt"
- - Create report_abuse_db.ps1 in path with contents:
+     - args: -Command "Invoke-WebRequest -Uri 'https://api.abuseipdb.com/api/v2/blacklist?plaintext&limit=10000' -Headers @{'Key'='MYAPIKEY'} -OutFile 'C:\Program Files\IPBan\abuseipdb_blacklist.txt'"
+     - run as SYSTEM, which can write to the IPBan folder
+ - Create C:\Program Files\IPBan\report_abuse_db.ps1 with contents:
    $date = (Get-Date)
    $ipaddress=$args[0]
    Invoke-WebRequest -Uri "https://api.abuseipdb.com/api/v2/report?ip=$ipaddress&comment=Brute Force on $date&categories=18" -Method 'POST' -Headers @{'Accept'='application/json';'Key'='MYAPIKEY'}
@@ -19,10 +20,10 @@ Prerequisities:
 
 <appSettings>
  
-   <!-- read blacklist from temp file every hour -->
-   <add key="FirewallUriRules" value="AbuseIPDB,00:01:00:00,file://c:/windows/temp/abuseipdb_blacklist.txt"/>
+   <!-- read the downloaded blacklist every hour -->
+   <add key="FirewallUriRules" value="AbuseIPDB,00:01:00:00,file:///c:/Program Files/IPBan/abuseipdb_blacklist.txt"/>
   
    <!-- report banned IPs back to AbuseIPDB -->
-   <add key="ProcessToRunOnBan" value="report_abuse_db.ps1|###IPADDRESS###"/>
+   <add key="ProcessToRunOnBan" value="C:/Program Files/PowerShell/7/pwsh.exe|-NoProfile -File &quot;C:/Program Files/IPBan/report_abuse_db.ps1&quot; ###IPADDRESS###"/>
   
 </appSettings>

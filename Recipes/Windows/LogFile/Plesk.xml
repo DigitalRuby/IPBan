@@ -20,7 +20,7 @@ proxies are set in panel.ini.
 	<PathAndMask>C:/Program Files (x86)/Plesk/admin/logs/*.log</PathAndMask>
 	<FailedLoginRegex>
 		<![CDATA[
-			^\[?(?<timestamp>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)[^\n]*?Failed\slogin\sattempt\swith\slogin\s'(?<username>[^'\n]*)'\sfrom\sIP(?:\saddress)?\s(?<ipaddress>[^\s]+)[^\n]*\n
+			^\[?(?<timestamp>\d\d\d\d\-\d\d\-\d\d\s\d\d\:\d\d\:\d\d)[^\n]*?Failed\slogin\sattempt\swith\slogin\s'(?<username>[^\n]*)'\sfrom\sIP(?:\saddress)?\s(?<ipaddress>[^\s]+)[^\n]*\n
 		]]>
 	</FailedLoginRegex>
 	<FailedLoginRegexTimestampFormat></FailedLoginRegexTimestampFormat>

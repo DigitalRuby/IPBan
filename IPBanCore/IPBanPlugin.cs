@@ -71,6 +71,28 @@ namespace DigitalRuby.IPBanCore
         }
 
         /// <summary>
+        /// Replace characters that are separators in the log format
+        /// </summary>
+        /// <param name="value">Value</param>
+        /// <returns>Cleaned value</returns>
+        public static string Clean(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return value;
+            }
+            char[] chars = value.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (chars[i] == ',' || char.IsControl(chars[i]) || chars[i] == '\u2028' || chars[i] == '\u2029')
+                {
+                    chars[i] = '_';
+                }
+            }
+            return new string(chars);
+        }
+
+        /// <summary>
         /// Log a failed login attempt to IPBan
         /// </summary>
         /// <param name="source">Source, i.e. RDP, SMTP, FTP, etc.</param>
@@ -83,7 +105,7 @@ namespace DigitalRuby.IPBanCore
                 // Windows
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
-                    string data = $"{DateTime.UtcNow:u}, ipban failed login, ip address: {remoteIpAddress}, source: {source}, user: {userName}";
+                    string data = $"{DateTime.UtcNow:u}, ipban failed login, ip address: {Clean(remoteIpAddress)}, source: {Clean(source)}, user: {Clean(userName)}";
                     eventLog.WriteEntry(data, EventLogEntryType.Warning);
                 }
                 // MAC
@@ -94,7 +116,7 @@ namespace DigitalRuby.IPBanCore
                 // Linux
                 else if (Directory.Exists(@"/var/log"))
                 {
-                    File.AppendAllText($"/var/log/ipbancustom_{ProcessName}.log", $"{DateTime.UtcNow:u}, ipban failed login, ip address: {remoteIpAddress}, source: {source}, user: {userName}\n");
+                    File.AppendAllText($"/var/log/ipbancustom_{ProcessName}.log", $"{DateTime.UtcNow:u}, ipban failed login, ip address: {Clean(remoteIpAddress)}, source: {Clean(source)}, user: {Clean(userName)}\n");
                 }
             }
             catch (Exception ex)
@@ -116,7 +138,7 @@ namespace DigitalRuby.IPBanCore
                 // Windows
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
-                    string data = $"{DateTime.UtcNow:u}, ipban success login, ip address: {remoteIpAddress}, source: {source}, user: {userName}";
+                    string data = $"{DateTime.UtcNow:u}, ipban success login, ip address: {Clean(remoteIpAddress)}, source: {Clean(source)}, user: {Clean(userName)}";
                     eventLog.WriteEntry(data, EventLogEntryType.Warning);
                 }
                 // MAC
@@ -129,7 +151,7 @@ namespace DigitalRuby.IPBanCore
                 {
                     using Process currentProcess = Process.GetCurrentProcess();
                     string processName = currentProcess.ProcessName;
-                    File.AppendAllText($"/var/log/ipbancustom_{ProcessName}.log", $"{DateTime.UtcNow:u}, ipban success login, ip address: {remoteIpAddress}, source: {source}, user: {userName}\n");
+                    File.AppendAllText($"/var/log/ipbancustom_{ProcessName}.log", $"{DateTime.UtcNow:u}, ipban success login, ip address: {Clean(remoteIpAddress)}, source: {Clean(source)}, user: {Clean(userName)}\n");
                 }
             }
             catch (Exception ex)
