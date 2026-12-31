@@ -173,6 +173,18 @@ namespace DigitalRuby.IPBanCore
             }
         }
 
+        private static bool IsLinkLocal(System.Net.IPAddress ip)
+        {
+            // not using Clean, it allocates a new ip to remove the scope id that ipv6 link-local usually has
+            if (ip.IsIPv4MappedToIPv6)
+            {
+                ip = ip.MapToIPv4();
+            }
+            return ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
+                ? ip.IsIPv6LinkLocal
+                : ip.ToUInt32() >> 16 == 0xA9FE; // 169.254.0.0/16
+        }
+
         /// <summary>
         /// Get the local configured dns servers for this machine from all network interfaces
         /// </summary>
@@ -223,8 +235,8 @@ namespace DigitalRuby.IPBanCore
 
         /// <summary>
         /// Get all ips of local machine, in priority order.
-        /// On Windows, priority is first attempted to be read using the 'Interface Metric' from adapter properties.
-        ///  If this is not able to read, then the routing table priority is used.
+        /// On Windows, priority is derived from a manually set 'Interface Metric' of the adapter, where a lower metric
+        ///  means a higher priority. Adapters with an automatic metric have priority 0.
         /// On Linux, priority is currently ignored.
         /// </summary>
         /// <returns>All ips of local machine (key) and priority (value). Higher priority are sorted first.</returns>
@@ -271,7 +283,8 @@ namespace DigitalRuby.IPBanCore
                             var cleanedIp = addr.Address.Clean();
                             if (!ips.ContainsKey(cleanedIp))
                             {
-                                var priority = cleanedIp.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? indexV4 : indexV6;
+                                var metric = cleanedIp.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? indexV4 : indexV6;
+                                var priority = InterfaceMetricToPriority(metric);
                                 ips.Add(cleanedIp, priority);
                             }
                         }
@@ -280,6 +293,13 @@ namespace DigitalRuby.IPBanCore
             }
             return [.. ips.OrderByDescending(i => i.Value).ThenBy(i => i.Key.AddressFamily)];
         }
+
+        /// <summary>
+        /// Convert a Windows interface metric to a priority. Windows prefers the lowest metric, priority prefers the highest value.
+        /// </summary>
+        /// <param name="metric">Interface metric, 0 if not set manually</param>
+        /// <returns>Priority, 0 if the metric is not set</returns>
+        public static int InterfaceMetricToPriority(int metric) => metric > 0 ? int.MaxValue - metric : 0;
 
         /// <summary>
         /// Attempt to retrieve the interface metric from an adapter id. Currently only works on Windows.
@@ -332,11 +352,10 @@ namespace DigitalRuby.IPBanCore
 
         /// <summary>
         /// Get all ip addresses of the machine, in sorted order,
-        /// putting external ipv4 first,
-        /// then external ipv6,
-        /// then priority,
-        /// then internal ipv4,
-        /// then internal ipv6,
+        /// putting link-local addresses last,
+        /// then sorting by priority (highest first),
+        /// then ipv4 before ipv6,
+        /// then external before internal (reversed if preferInternal is true),
         /// then finally by ip itself
         /// </summary>
         /// <param name="ipAddresses">The ip addresses to sort, or null to query the hardware on the machine</param>
@@ -358,6 +377,13 @@ namespace DigitalRuby.IPBanCore
                 }
                 collection.Sort((ip1, ip2) =>
                 {
+                    // link-local means the adapter has no real address, so it is only used if there is nothing else
+                    int linkLocal1 = IsLinkLocal(ip1.Key) ? 1 : 0;
+                    int linkLocal2 = IsLinkLocal(ip2.Key) ? 1 : 0;
+                    if (linkLocal1 != linkLocal2)
+                    {
+                        return linkLocal1.CompareTo(linkLocal2);
+                    }
                     int priority1 = ip1.Value;
                     int priority2 = ip2.Value;
                     if (priority1 != priority2)

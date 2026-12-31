@@ -89,6 +89,33 @@ namespace DigitalRuby.IPBanTests
             ClassicAssert.That(sortedIps.First().ToString(), Is.EqualTo("10.0.0.1"));
         }
 
+        [TestCase(0, 0)]
+        [TestCase(100, 0)]
+        public void TestNetworkLinkLocalIPAddressSortsLast(int linkLocalPriority, int otherPriority)
+        {
+            var ips = new KeyValuePair<string, int>[]
+            {
+                new("169.254.138.217", linkLocalPriority),
+                new("fe80::1", linkLocalPriority),
+                new("192.168.178.200", otherPriority)
+            };
+            foreach (bool preferInternal in new[] { true, false })
+            {
+                var sortedIps = NetworkUtility.GetSortedIPAddresses(ips, preferInternal).Select(i => i.ToString()).ToArray();
+                ClassicAssert.That(sortedIps, Is.EqualTo(new[] { "192.168.178.200", "169.254.138.217", "fe80::1" }));
+            }
+        }
+
+        [Test]
+        public void TestNetworkInterfaceMetricToPriority()
+        {
+            var ten = NetworkUtility.InterfaceMetricToPriority(10);
+            var twenty = NetworkUtility.InterfaceMetricToPriority(20);
+            var notSet = NetworkUtility.InterfaceMetricToPriority(0);
+            ClassicAssert.That(ten, Is.GreaterThan(twenty));
+            ClassicAssert.That(twenty, Is.GreaterThan(notSet));
+        }
+
         [Test]
         public void TestNetworkGetLocalIPAddress()
         {
