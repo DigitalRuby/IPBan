@@ -1,0 +1,33 @@
+<!--
+TigerVNC, TightVNC and TurboVNC logins on Linux
+On Windows, TightVNC logins are already in the default config (VNC_Failed), see the recipes for UltraVNC and RealVNC.
+
+TigerVNC:
+ VNCSConnST:  Closing 1.2.3.4::59109: Authentication failed
+ Connections: Blacklisted: 1.2.3.4
+ Connections: blacklisted: 1.2.3.4
+
+TightVNC and TurboVNC:
+05/01/26 10:11:12 rfbVncAuthProcessResponse: authentication failed from 1.2.3.4
+-->
+<LogFile>
+	<Id>VNC</Id>
+	<Source>VNC</Source>
+	<PathAndMask>
+		/root/.vnc/*.log
+		/home/*/.vnc/*.log
+		/home/*/.local/state/tigervnc/*.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^[^\S\n]*VNCSConnST:\s+closing\s+\[?(?<ipaddress>[0-9a-f\.:]+)\]?::\d+:\s+(?<log>Authentication\s+fail(?:ed|ure))|
+			^[^\S\n]*Connections:\s+(?<log>blacklisted):\s+\[?(?<ipaddress>[0-9a-f\.:]+)\]?|
+			^[^\n]*?\brfbVncAuthProcessResponse:\s(?<log>authentication\sfailed)\sfrom\s(?<ipaddress>[0-9a-f\.:]+)
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

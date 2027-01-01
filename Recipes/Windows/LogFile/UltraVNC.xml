@@ -1,0 +1,38 @@
+<!--
+UltraVNC server logins
+
+Failed login:
+05/01/2026 10:11:12	Invalid attempt from client 1.2.3.4
+05/01/2026 10:11:12	Connection rejected from client 1.2.3.4 using bob account
+
+Successful login:
+05/01/2026 10:11:12	Password authentication accepted from 1.2.3.4 (Interactive) (ID:1)
+05/01/2026 10:11:12	Authentication accepted from 1.2.3.4 using bob account
+
+The day is first in the date. mslogon.log is in the folder of ultravnc.ini, or the log folder in the server settings.
+-->
+<LogFile>
+	<Id>UltraVNC</Id>
+	<Source>UltraVNC</Source>
+	<PathAndMask>
+		C:/ProgramData/UltraVNC/mslogon.log
+		C:/ProgramData/uvnc bvba/**/mslogon.log
+		C:/Program Files/uvnc bvba/**/mslogon.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^(?:(?<timestamp>\d\d\/\d\d\/\d{4}\s\d\d:\d\d:\d\d)|[\d\/]+\s[\d:]+)\s+(?<log>Invalid\sattempt|Connection\srejected)\sfrom\sclient\s(?<ipaddress>[0-9a-f\.:]+)(?:\susing\s(?<username>[^\n]*)\saccount)?
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat>dd/MM/yyyy HH:mm:ss</FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex>
+		<![CDATA[
+			^(?:(?<timestamp>\d\d\/\d\d\/\d{4}\s\d\d:\d\d:\d\d)|[\d\/]+\s[\d:]+)\s+(?:Password\s)?authentication\saccepted\sfrom\s(?<ipaddress>[0-9a-f\.:]+)(?:\susing\s(?<username>[^\n]*)\saccount)?
+		]]>
+	</SuccessfulLoginRegex>
+	<SuccessfulLoginRegexTimestampFormat>dd/MM/yyyy HH:mm:ss</SuccessfulLoginRegexTimestampFormat>
+	<PlatformRegex>Windows</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

@@ -1,0 +1,37 @@
+<!--
+Apache Guacamole web logins, from the Tomcat log
+
+Failed login:
+12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.r.auth.AuthenticationService - Authentication attempt from 1.2.3.4 for user "guacadmin" failed.
+12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from 1.2.3.4 for user "guacadmin" failed: Permission Denied. (rejected by "mysql")
+
+Successful login:
+12:57:32.907 [http-nio-8080-exec-10] INFO  o.a.g.event.EventLoggingListener - User "bob" (authenticated by "mysql") successfully authenticated from 1.2.3.4
+
+A list such as [5.6.7.8, 1.2.3.4] has the X-Forwarded-For header, then the address of the connection. The last one is used.
+Behind a reverse proxy, set up the RemoteIpValve of Tomcat as in the Guacamole manual, otherwise the last one is the proxy,
+and add the proxy to the whitelist. Local addresses are ignored.
+-->
+<LogFile>
+	<Id>Guacamole</Id>
+	<Source>Guacamole</Source>
+	<PathAndMask>
+		/var/log/tomcat*/catalina.out
+		/opt/tomcat*/logs/catalina.out
+		/var/log/guacamole.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^[^"\n]*\bAuthentication\sattempt\sfrom\s(?:\[(?:[0-9a-f\.:]+,\s)*)?(?!127\.|::1\b|0:0:0:0:0:0:0:1\b)(?<ipaddress>[0-9a-f\.:]+)\]?\sfor\suser\s"(?<username>[^\n]*)"\s(?<log>failed)\b
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex>
+		<![CDATA[
+			^[^"\n]*\bUser\s"(?<username>[^"\n]*)"\s(?:\(authenticated\sby\s"[^"\n]*"\)\s)?successfully\sauthenticated\sfrom\s(?:\[(?:[0-9a-f\.:]+,\s)*)?(?!127\.|::1\b|0:0:0:0:0:0:0:1\b)(?<ipaddress>[0-9a-f\.:]+)\]?
+		]]>
+	</SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

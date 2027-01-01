@@ -1,0 +1,40 @@
+<!--
+MeshCentral server logins
+
+The log file is off by default. Set the file name in the settings section of config.json and restart MeshCentral:
+"settings": { "authLog": "/opt/meshcentral/meshcentral-data/auth.log" }
+Behind a reverse proxy, also set trustedProxy, otherwise the lines have the ip address of the proxy.
+
+Failed login:
+Jan  5 10:11:12 meshcentral https[1234]: Failed password for bob from 1.2.3.4 port 55123
+Jan  5 10:11:12 meshcentral https[1234]: Failed 2FA for bob from 1.2.3.4 port 55123
+
+Successful login:
+Jan  5 10:11:12 meshcentral https[1234]: Accepted password for bob from 1.2.3.4 port 55123
+-->
+<LogFile>
+	<Id>MeshCentral</Id>
+	<Source>MeshCentral</Source>
+	<PathAndMask>
+		/opt/meshcentral/meshcentral-data/auth.log
+		C:/Program Files/Open Source/MeshCentral/meshcentral-data/auth.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^(?<timestamp>\w{3}\s+\d{1,2}\s\d{2}:\d{2}:\d{2})\smeshcentral\shttps\[\d+\]:\s
+			(?<log>Failed\s(?:password|2FA|SSPI-auth))\sfor\s(?<username>[^\n]*)\sfrom\s(?<ipaddress>[0-9a-f\.:]+)\sport\s\w+[^\S\n]*$
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat>MMM d HH:mm:ss</FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex>
+		<![CDATA[
+			^(?<timestamp>\w{3}\s+\d{1,2}\s\d{2}:\d{2}:\d{2})\smeshcentral\shttps\[\d+\]:\s
+			Accepted\s(?:password|SSPI-auth)\sfor\s(?<username>[^\n]*)\sfrom\s(?<ipaddress>[0-9a-f\.:]+)\sport\s\w+[^\S\n]*$
+		]]>
+	</SuccessfulLoginRegex>
+	<SuccessfulLoginRegexTimestampFormat>MMM d HH:mm:ss</SuccessfulLoginRegexTimestampFormat>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

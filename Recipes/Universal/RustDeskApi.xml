@@ -1,0 +1,34 @@
+<!--
+RustDesk API server logins (the lejianwen/rustdesk-api project)
+
+This is for the web and account logins of that server. The RustDesk client, hbbs and hbbr do not log
+each wrong password with an ip address, so there is no recipe for those.
+
+Failed login:
+[2026-01-05 10:11:12] [WARN] Login Fail: UsernameOrPasswordError 1.2.3.4 5.6.7.8
+
+The first ip address is the connection, the second one can come from the X-Forwarded-For header.
+The first one is used. Behind a reverse proxy, set trust-proxy in config.yaml to the address of the proxy
+and use this regex instead, which has the second one:
+^\[(?<timestamp>[^\]\n]+)\]\s\[WARN\]\s(?<log>Login\sFail):\s\w+\s[0-9a-f\.:]+\s(?<ipaddress>[0-9a-f\.:]+)
+
+Change the path to the runtime folder of the server.
+-->
+<LogFile>
+	<Id>RustDeskApi</Id>
+	<Source>RustDeskApi</Source>
+	<PathAndMask>
+		/app/runtime/log.txt
+		/var/lib/rustdesk-api/runtime/log.txt
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^\[(?<timestamp>\d{4}-\d\d-\d\d\s\d\d:\d\d:\d\d)\]\s\[WARN\]\s(?<log>Login\sFail):\s\w+\s(?<ipaddress>[0-9a-f\.:]+)\s[0-9a-f\.:]+
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

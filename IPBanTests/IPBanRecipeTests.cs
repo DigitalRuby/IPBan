@@ -16,7 +16,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Xml;
 
 namespace DigitalRuby.IPBanTests
@@ -199,12 +203,82 @@ namespace DigitalRuby.IPBanTests
         [TestCase("Sonarr", false, "2024-01-01 10:11:12.1|Warn|Auth|Auth-Failure ip 9.9.9.9 username 'username'", "username", "2024-01-01 10:11:12.1")]
         [TestCase("Sonarr", false, "2024-01-01 10:11:12.1|Warn|Auth|Auth-Failure ip 9.9.9.9 username 'first last'", "first last", "2024-01-01 10:11:12.1")]
         [TestCase("Sonarr", true, "2024-01-01 10:11:12.1|Debug|Auth|Auth-Success ip 9.9.9.9 username 'username'", "username", "2024-01-01 10:11:12.1")]
-        public void ProgramLines(string id, bool success, string text, string userName, string timestamp)
+        public void ProgramLines(string id, bool success, string text, string userName, string timestamp) =>
+            CheckLine(Win + id + ".xml", success, text, userName, timestamp);
+
+        /// <summary>
+        /// Remote control programs, with the user name and timestamp
+        /// </summary>
+        [TestCase(Universal + "MeshCentral.xml", false, "Jan  5 10:11:12 meshcentral https[1234]: Failed password for bob from 9.9.9.9 port 55123", "bob", null)]
+        [TestCase(Universal + "MeshCentral.xml", false, "Jan  5 10:11:12 meshcentral https[1234]: Failed 2FA for bob from 9.9.9.9 port 55123", "bob", null)]
+        [TestCase(Universal + "MeshCentral.xml", false, "Jan  5 10:11:12 meshcentral https[1234]: Failed password for x from 8.8.8.8 port 1 from 9.9.9.9 port 55123", "x from 8.8.8.8 port 1", null)]
+        [TestCase(Universal + "MeshCentral.xml", true, "Jan  5 10:11:12 meshcentral https[1234]: Accepted password for bob from 9.9.9.9 port 55123", "bob", null)]
+        [TestCase(Universal + "Guacamole.xml", false, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.r.auth.AuthenticationService - Authentication attempt from 9.9.9.9 for user \"guacadmin\" failed.", "guacadmin", null)]
+        [TestCase(Universal + "Guacamole.xml", false, "apr 16, 2013 8:32:28 AM org.slf4j.impl.JCLLoggerAdapter warn\nWARNING: Authentication attempt from 9.9.9.9 for user \"pippo\" failed.", "pippo", null)]
+        [TestCase(Universal + "Guacamole.xml", false, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from 9.9.9.9 for user \"guacadmin\" failed: Permission Denied. (rejected by \"mysql\")", "guacadmin", null)]
+        [TestCase(Universal + "Guacamole.xml", false, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from [8.8.8.8, 9.9.9.9] for user \"guacadmin\" failed: Permission Denied.", "guacadmin", null)]
+        [TestCase(Universal + "Guacamole.xml", false, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from 9.9.9.9 for user \"x Authentication attempt from 8.8.8.8 for user y\" failed: Permission Denied.", "x Authentication attempt from 8.8.8.8 for user y", null)]
+        [TestCase(Universal + "Guacamole.xml", true, "12:57:32.907 [http-nio-8080-exec-10] INFO  o.a.g.event.EventLoggingListener - User \"bob\" (authenticated by \"mysql\") successfully authenticated from 9.9.9.9", "bob", null)]
+        [TestCase(Universal + "Guacamole.xml", true, "12:57:32.907 [http-nio-8080-exec-10] INFO  o.a.g.event.EventLoggingListener - User \"bob\" (authenticated by \"mysql\") successfully authenticated from [8.8.8.8, 9.9.9.9]", "bob", null)]
+        [TestCase(Universal + "RustDeskApi.xml", false, "[2026-01-05 10:11:12] [WARN] Login Fail: UsernameOrPasswordError 9.9.9.9 8.8.8.8", null, "2026-01-05 10:11:12")]
+        [TestCase(Universal + "RustDeskApi.xml", false, "[2026-01-05 10:11:12] [WARN] Login Fail: ParamsError 9.9.9.9 9.9.9.9 (/app/http/controller/api/login.go:44 http.Login)", null, "2026-01-05 10:11:12")]
+        [TestCase(Universal + "NoMachine.xml", false, "2026-01-05 10:11:12 123 456.789 1234 NXSERVER ERROR! Authentication with 'NX-password' from host '9.9.9.9' failed. Error is 'Wrong password or login'.", null, "2026-01-05 10:11:12")]
+        [TestCase(Universal + "SimpleHelp.xml", false, "Technician attempted failed login:\nUsername: bob\nGroup: N/A\nIPAddress: 9.9.9.9\nDate: 1/5/26", "bob", null)]
+        [TestCase(Universal + "SimpleHelp.xml", false, "Technician attempted failed login:\nUsername: IPAddress: 8.8.8.8\nGroup: N/A\nIPAddress: 9.9.9.9\nDate: 1/5/26", "IPAddress: 8.8.8.8", null)]
+        [TestCase(Universal + "SimpleHelp.xml", false, "Technician attempted failed login:\nUsername: bob\nGroup: N/A\nIPAddress: 9.9.9.9:55123\nDate: 1/5/26", "bob", null)]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=support.example.com;status=failure;reason=failed;target=web/login;when=1738778086;who=John Smith(jsmith) using password;who_ip=9.9.9.9", "jsmith", null)]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:site=support.example.com;who=unknown () using gssapi;who_ip=9.9.9.9;event=login;status=failure;reason=failed", "", null)]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=a;status=failure;reason=failed;target=web/login;when=1738778086;who=x\\;who_ip\\=8.8.8.8(y) using password;who_ip=9.9.9.9", "y", null)]
+        [TestCase(Universal + "BeyondTrust.xml", true, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=support.example.com;status=success;target=web/login;when=1738778086;who=John Smith(jsmith) using password;who_ip=9.9.9.9", "jsmith", null)]
+        [TestCase(Universal + "RealVNC.xml", false, "Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: disconnected: 9.9.9.9::59109 ([AuthFailure] Either the username was not recognised, or the password was incorrect)", null, null)]
+        [TestCase(Universal + "RealVNC.xml", true, "Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: authenticated: 9.9.9.9::59109", null, null)]
+        [TestCase(Linux + "VNC.xml", false, " VNCSConnST:  Closing 9.9.9.9::59109: Authentication failed", null, null)]
+        [TestCase(Linux + "VNC.xml", false, " VNCSConnST:  closing 9.9.9.9::59109: Authentication failure", null, null)]
+        [TestCase(Linux + "VNC.xml", false, " Connections: Blacklisted: 9.9.9.9", null, null)]
+        [TestCase(Linux + "VNC.xml", false, " Connections: blacklisted: 9.9.9.9", null, null)]
+        [TestCase(Linux + "VNC.xml", false, "05/01/26 10:11:12 rfbVncAuthProcessResponse: authentication failed from 9.9.9.9", null, null)]
+        [TestCase(Linux + "xrdp.xml", false, "[2026-01-05T10:11:12.065+0000] [INFO ] AUTHFAIL: user=bob ip=9.9.9.9 time=1767607872", "bob", "2026-01-05 10:11:12.065Z")]
+        [TestCase(Linux + "xrdp.xml", false, "[2026-01-05T10:11:12.065+0000] [INFO ] AUTHFAIL: user=x ip=8.8.8.8 time=1 ip=9.9.9.9 time=1767607872", "x ip=8.8.8.8 time=1", "2026-01-05 10:11:12.065Z")]
+        [TestCase(Linux + "xrdp.xml", false, "[20260105-10:11:12] [INFO ] AUTHFAIL: user=bob ip=9.9.9.9 time=1767607872", "bob", null)]
+        [TestCase(Linux + "TacticalRMM.xml", false, "9.9.9.9 - - [05/Jan/2026:10:11:12 +0000] \"POST /v2/checkcreds/ HTTP/2.0\" 400 17 \"https://rmm.example.com/\" \"Mozilla/5.0\"", null, "2026-01-05 10:11:12Z")]
+        [TestCase(Win + "UltraVNC.xml", false, "05/01/2026 10:11:12\tInvalid attempt from client 9.9.9.9", null, "2026-01-05 10:11:12")]
+        [TestCase(Win + "UltraVNC.xml", false, "05/01/2026 10:11:12\tConnection rejected from client 9.9.9.9 using bob account ", "bob", "2026-01-05 10:11:12")]
+        [TestCase(Win + "UltraVNC.xml", false, "5/1/2026 10:11\tInvalid attempt from client 9.9.9.9", null, null)]
+        [TestCase(Win + "UltraVNC.xml", true, "05/01/2026 10:11:12\tPassword authentication accepted from 9.9.9.9 (Interactive) (ID:1)", null, "2026-01-05 10:11:12")]
+        [TestCase(Win + "UltraVNC.xml", true, "05/01/2026 10:11:12\tAuthentication accepted from 9.9.9.9 using bob account ", "bob", "2026-01-05 10:11:12")]
+        public void RemoteControlLines(string file, bool success, string text, string userName, string timestamp) =>
+            CheckLine(file, success, text, userName, timestamp);
+
+        /// <summary>
+        /// Remote control program lines that are not a failed or successful login
+        /// </summary>
+        [TestCase(Universal + "MeshCentral.xml", true, "Jan  5 10:11:12 meshcentral https[1234]: Failed password for x Accepted password for y from 8.8.8.8 port 1 from 9.9.9.9 port 55123")]
+        [TestCase(Universal + "Guacamole.xml", false, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from [8.8.8.8, 127.0.0.1] for user \"guacadmin\" failed: Permission Denied.")]
+        [TestCase(Universal + "Guacamole.xml", true, "12:57:32.907 [http-nio-8080-exec-10] WARN  o.a.g.event.EventLoggingListener - Authentication attempt from 9.9.9.9 for user \"x User \"y\" successfully authenticated from 8.8.8.8\" failed: Permission Denied.")]
+        [TestCase(Universal + "NoMachine.xml", false, "2026-01-05 10:11:12 123 456.789 1234 NXSERVER User 'bob' logged in from '9.9.9.9' using authentication method NX-password.")]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=a;status=failure;reason=change_password;target=web/login;when=1738778086;who=John Smith(jsmith) using password;who_ip=9.9.9.9")]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=logout;site=a;status=failure;target=web/login;when=1738778086;who=x\\;event\\=login(y) using password;who_ip=9.9.9.9")]
+        [TestCase(Universal + "BeyondTrust.xml", false, "Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=a;status=success;target=web/login;when=1738778086;who=x\\;status\\=failure(y) using password;who_ip=9.9.9.9")]
+        [TestCase(Universal + "RealVNC.xml", false, "Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: connected: 9.9.9.9::59109")]
+        [TestCase(Universal + "RealVNC.xml", false, "Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: disconnected: 9.9.9.9::59109 ([ConnClosed] Clean disconnection)")]
+        [TestCase(Linux + "VNC.xml", false, " VNCSConnST:  Closing 9.9.9.9::59109: Clean disconnection")]
+        [TestCase(Linux + "VNC.xml", false, " Connections: accepted: 9.9.9.9::59109")]
+        [TestCase(Linux + "xrdp.xml", false, "[2026-01-05T10:11:12.065+0000] [INFO ] AUTHFAIL: user=x ip=8.8.8.8 time=1 ip=unknown time=1767607872")]
+        [TestCase(Linux + "TacticalRMM.xml", false, "9.9.9.9 - - [05/Jan/2026:10:11:12 +0000] \"POST /v2/checkcreds/ HTTP/2.0\" 200 17 \"https://rmm.example.com/\" \"400 17 \"")]
+        [TestCase(Linux + "TacticalRMM.xml", false, "9.9.9.9 - - [05/Jan/2026:10:11:12 +0000] \"POST /v2/checkcreds/ HTTP/2.0\" 400 25 \"https://rmm.example.com/\" \"Mozilla/5.0\"")]
+        [TestCase(Win + "UltraVNC.xml", false, "05/01/2026 10:11:12\tViewer message: Invalid attempt from client 8.8.8.8")]
+        [TestCase(Win + "UltraVNC.xml", false, "05/01/2026 10:11:12\tConnection received from 9.9.9.9")]
+        public void RemoteControlOtherLines(string file, bool success, string text)
+        {
+            Assert.That(Parse(GetRegex(file, Path.GetFileNameWithoutExtension(file), success), text), Is.Empty);
+        }
+
+        private static void CheckLine(string file, bool success, string text, string userName, string timestamp)
         {
             XmlDocument doc = new();
-            doc.LoadXml(ReadFile(Win + id + ".xml"));
+            doc.LoadXml(ReadFile(file));
             string format = doc.SelectSingleNode($"//{(success ? "SuccessfulLoginRegexTimestampFormat" : "FailedLoginRegexTimestampFormat")}")?.InnerText;
-            IPAddressLogEvent found = IPBanRegexParser.GetIPAddressEventsFromRegex(GetRegex(Win + id + ".xml", id, success), "\n" + text + "\n", format).Single();
+            IPAddressLogEvent found = IPBanRegexParser.GetIPAddressEventsFromRegex(GetRegex(file, Path.GetFileNameWithoutExtension(file), success), "\n" + text + "\n", format).Single();
             Assert.That(found.IPAddress, Is.EqualTo("9.9.9.9"));
             Assert.That(found.UserName, Is.EqualTo(userName));
             if (timestamp is not null)
@@ -266,6 +340,12 @@ namespace DigitalRuby.IPBanTests
             yield return new TestCaseData(Win + "Nginx.xml", "Nginx", NginxPre + Repeat("\"(2: ", 8000)).SetName("Slow_Nginx");
             yield return new TestCaseData(Win + "ApacheErrors.xml", "ApacheErrors", "[Fri Sep 09 10:42:29.902022 2011] [core:error] " + Repeat("[a] ", 8000)).SetName("Slow_ApacheErrors");
             yield return new TestCaseData(Linux + "MSSQL.xml", "MSSQL", "Aug  1 00:00:00 h sqlservr[1]: " + Repeat("Login failed for user 'x'. Reason: ", 8000)).SetName("Slow_MSSQL");
+            yield return new TestCaseData(Universal + "BeyondTrust.xml", "BeyondTrust", Repeat("event=login;status=failure;who=a(b;", 8000)).SetName("Slow_BeyondTrust");
+            yield return new TestCaseData(Universal + "Guacamole.xml", "Guacamole", "WARN - Authentication attempt from [" + Repeat("9.9.9.9, ", 8000)).SetName("Slow_Guacamole");
+            yield return new TestCaseData(Universal + "MeshCentral.xml", "MeshCentral", "Jan  5 10:11:12 meshcentral https[1]: Failed password for " + Repeat("x from 8.8.8.8 port 1 ", 8000) + "!").SetName("Slow_MeshCentral");
+            yield return new TestCaseData(Universal + "SimpleHelp.xml", "SimpleHelp", Repeat("Technician attempted failed login:\nUsername: a\n", 60000)).SetName("Slow_SimpleHelp");
+            yield return new TestCaseData(Linux + "xrdp.xml", "xrdp", "[2026-01-05T10:11:12.065+0000] [INFO ] AUTHFAIL: user=" + Repeat("x ip=8.8.8.8 time=1 ", 8000) + "!").SetName("Slow_xrdp");
+            yield return new TestCaseData(Linux + "VNC.xml", "VNC", Repeat(" VNCSConnST:  \n Connections:  \n\n", 60000)).SetName("Slow_VNC");
             yield return new TestCaseData(Linux + "ZimbraPostfix.xml", "ZimbraPostfix", "Aug 31 11:04:14 " + Repeat("a 1 11:11:11 b/", 8000)).SetName("Slow_Zimbra");
         }
 
@@ -402,7 +482,7 @@ namespace DigitalRuby.IPBanTests
         [Test]
         public void LogFileRecipesHaveSampleLines()
         {
-            HashSet<string> tested = new[] { nameof(FailedLogins), nameof(SuccessfulLogins) }
+            HashSet<string> tested = new[] { nameof(FailedLogins), nameof(SuccessfulLogins), nameof(RemoteControlLines) }
                 .SelectMany(m => typeof(IPBanRecipeTests).GetMethod(m).GetCustomAttributes(typeof(TestCaseAttribute), false))
                 .Select(a => (string)((TestCaseAttribute)a).Arguments[0]).ToHashSet();
             tested.UnionWith(typeof(IPBanRecipeTests).GetMethod(nameof(ProgramLines)).GetCustomAttributes(typeof(TestCaseAttribute), false)
@@ -536,6 +616,95 @@ namespace DigitalRuby.IPBanTests
                 else if (File.Exists(link))
                 {
                     File.Delete(link);
+                }
+                Directory.Delete(dir, true);
+            }
+        }
+
+        /// <summary>
+        /// Run the script, send requests to it, and read the log file with the default config
+        /// </summary>
+        [Test]
+        public async Task ScreenConnectScript()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Ignore("Windows only");
+            }
+            const string key = "0123456789abcdef";
+            string dir = Directory.CreateTempSubdirectory("ipban_sc_").FullName;
+            string log = Path.Combine(dir, "ScreenConnect.log");
+            int port;
+            using (TcpListener free = new(IPAddress.Loopback, 0))
+            {
+                free.Start();
+                port = ((IPEndPoint)free.LocalEndpoint).Port;
+            }
+            ProcessStartInfo info = new("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+            foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
+                Path.Combine(AppContext.BaseDirectory, "Recipes", "Windows", "Integrations", "ScreenConnect.ps1"),
+                "-Key", key, "-Port", port.ToString(CultureInfo.InvariantCulture), "-LogFile", log })
+            {
+                info.ArgumentList.Add(arg);
+            }
+            using Process process = Process.Start(info);
+            try
+            {
+                using HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10.0) };
+                async Task<int> Send(string body)
+                {
+                    using HttpResponseMessage response = await client.PostAsync($"http://localhost:{port}/", new StringContent(body));
+                    return (int)response.StatusCode;
+                }
+
+                // wait for it to start
+                for (int i = 0; ; i++)
+                {
+                    try
+                    {
+                        Assert.That(await Send("x"), Is.EqualTo(204));
+                        break;
+                    }
+                    catch (HttpRequestException) when (i < 100 && !process.HasExited)
+                    {
+                        await Task.Delay(100);
+                    }
+                }
+
+                string[] bodies =
+                [
+                    key + "\nPasswordInvalid\n9.9.9.9\nbob",
+                    key + "\r\nUserNameInvalid\r\n9.9.9.9:555\r\nD\\bob",
+                    key + "\nOneTimePasswordInvalid\n[2001:db8::1]:555\nbob.smith",
+                    key + "\nPasswordInvalid\n9.9.9.8\nx\n2020-01-01T01:01:01Z, ipban failed login, ip address: 8.8.8.8, source: a, user: b",
+                    key + "\nSuccess\n9.9.9.7\nbob",
+                    // not logged
+                    key + "\nOneTimePasswordRequired\n8.8.8.8\nbob",
+                    key + "\nPasswordInvalid\nx\nbob",
+                    key + "\nPasswordInvalid\n127.0.0.1\nbob",
+                    key + "x\nPasswordInvalid\n8.8.8.8\nbob",
+                    key + "\nPasswordInvalid\n8.8.8.8"
+                ];
+                foreach (string body in bodies)
+                {
+                    Assert.That(await Send(body), Is.EqualTo(204));
+                }
+                Assert.That(await Send(key + "\nPasswordInvalid\n8.8.8.8\n" + new string('x', 5000)), Is.EqualTo(400));
+
+                string text = File.ReadAllText(log);
+                Assert.That(Parse(GetRegex(Config, "IPBanCustom_Windows"), text), Is.EqualTo("9.9.9.9,9.9.9.9,2001:db8::1,9.9.9.8"));
+                Assert.That(Parse(GetRegex(Config, "IPBanCustom_Windows", true), text), Is.EqualTo("9.9.9.7"));
+                IPAddressLogEvent[] found = IPBanRegexParser.GetIPAddressEventsFromRegex(GetRegex(Config, "IPBanCustom_Windows"), "\n" + text).ToArray();
+                Assert.That(found.Select(e => e.UserName).Take(3), Is.EqualTo(new[] { "bob", "D\\bob", "bob.smith" }));
+                Assert.That(found.Select(e => e.Source), Is.All.EqualTo("ScreenConnect"));
+                Assert.That(found.Select(e => e.Timestamp), Is.All.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(1.0)));
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(true);
+                    process.WaitForExit();
                 }
                 Directory.Delete(dir, true);
             }

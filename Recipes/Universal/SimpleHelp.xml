@@ -1,0 +1,35 @@
+<!--
+SimpleHelp technician logins
+
+The server log has little detail, so create a server event: Alerts, Events, New Server Alert, Technician Failed Login,
+with the action "Save to File". Turn off "Log event descriptions in XML". Change the path below to that file.
+
+The text below is from an alert e-mail. Log in once with a wrong password and check that the file has the same lines
+in the same order, as this was not confirmed for the file.
+
+Failed login:
+Technician attempted failed login:
+Username: bob
+Group: N/A
+IPAddress: 1.2.3.4
+Date: 1/5/26
+-->
+<LogFile>
+	<Id>SimpleHelp</Id>
+	<Source>SimpleHelp</Source>
+	<PathAndMask>
+		/opt/SimpleHelp/logs/failed-logins.log
+		C:/Program Files/SimpleHelp/logs/failed-logins.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^[^\n]*Technician\sattempted\s(?<log>failed\slogin):[^\S\n]*\n[^\S\n]*Username:[^\S\n]*(?<username>[^\n]*)\n
+			[^\S\n]*Group:[^\n]*\n[^\S\n]*IPAddress:[^\S\n]*\/?(?<ipaddress>[0-9a-f\.:]+)
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

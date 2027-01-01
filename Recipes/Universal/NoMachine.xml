@@ -1,0 +1,28 @@
+<!--
+NoMachine server logins
+
+Uses the same text as the fail2ban filter for version 8 and 9 from NoMachine, see https://kb.nomachine.com/AR08W01317
+The lines have no user name.
+
+Failed login:
+2026-01-05 10:11:12 123 456.789 1234 NXSERVER ERROR! Authentication with 'NX-password' from host '1.2.3.4' failed. Error is 'Wrong password or login'.
+-->
+<LogFile>
+	<Id>NoMachine</Id>
+	<Source>NoMachine</Source>
+	<PathAndMask>
+		/usr/NX/var/log/nxserver.log
+		/usr/NX/var/log/server.log
+		C:/ProgramData/NoMachine/var/log/nxserver.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^(?:[^'\n\d]*(?<timestamp>\d{4}-\d\d-\d\d\s\d\d:\d\d:\d\d))?[^'\n]*ERROR!\sAuthentication\swith\s'[^'\n]*'\sfrom\shost\s'(?<ipaddress>[0-9a-f\.:]+)'\s(?<log>failed)\.
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

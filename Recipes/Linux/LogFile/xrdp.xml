@@ -1,0 +1,25 @@
+<!--
+xrdp logins on Linux
+
+Failed login:
+[2026-01-05T10:11:12.065+0000] [INFO ] AUTHFAIL: user=bob ip=1.2.3.4 time=1767607872
+[20260105-10:11:12] [INFO ] AUTHFAIL: user=bob ip=1.2.3.4 time=1767607872
+-->
+<LogFile>
+	<Id>xrdp</Id>
+	<Source>xrdp</Source>
+	<PathAndMask>
+		/var/log/xrdp-sesman.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^\[(?<timestamp>[^\]\n]+)\]\s\[INFO\s*\]\s(?:\[[^\]\n]*\]\s)*(?<log>AUTHFAIL):\suser=(?<username>[^\n]*)\sip=(?<ipaddress>[0-9a-f\.:]+)(?:\s-\ssocket:\s\d+)?\stime=\d+[^\S\n]*$
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat>yyyy-MM-ddTHH:mm:ss.fffzzz</FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

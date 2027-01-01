@@ -1,0 +1,34 @@
+<!--
+RealVNC server logins, direct connections. Cloud connections have no ip address.
+
+Failed login:
+Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: disconnected: 1.2.3.4::59109 ([AuthFailure] Either the username was not recognised, or the password was incorrect)
+
+Successful login:
+Jan 31 18:45:00 raspberrypi vncserver-x11[580]: Connections: authenticated: 1.2.3.4::59109
+
+If the server writes to only the system log on Linux, add /var/log/syslog to the paths.
+-->
+<LogFile>
+	<Id>RealVNC</Id>
+	<Source>RealVNC</Source>
+	<PathAndMask>
+		C:/ProgramData/RealVNC-Service/vncserver.log
+		/var/log/vncserver-x11.log
+		/var/log/vncserver-virtuald.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^[^\n]*?\bConnections:\sdisconnected:\s\[?(?<ipaddress>[0-9a-f\.:]+)\]?::\d+\s\(\[(?<log>AuthFailure)\]
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex>
+		<![CDATA[
+			^[^\n]*?\bConnections:\sauthenticated:\s\[?(?<ipaddress>[0-9a-f\.:]+)\]?::\d+
+		]]>
+	</SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

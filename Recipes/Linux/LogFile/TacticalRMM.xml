@@ -1,0 +1,26 @@
+<!--
+Tactical RMM logins, from the nginx access log of the api
+
+A response of 400 with 17 bytes is the text "bad credentials", as in the fail2ban filter of the Tactical RMM documentation.
+
+Failed login:
+1.2.3.4 - - [05/Jan/2026:10:11:12 +0000] "POST /v2/checkcreds/ HTTP/2.0" 400 17 "https://rmm.example.com/" "Mozilla/5.0"
+-->
+<LogFile>
+	<Id>TacticalRMM</Id>
+	<Source>TacticalRMM</Source>
+	<PathAndMask>
+		/rmm/api/tacticalrmm/tacticalrmm/private/log/access.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^(?<ipaddress>[0-9a-f\.:]+)\s-\s[^\s"]+\s\[(?<timestamp>[^\]\n]+)\]\s"[^"\n]*"\s(?<log>400\s17)\s
+		]]>
+	</FailedLoginRegex>
+	<FailedLoginRegexTimestampFormat>dd/MMM/yyyy:HH:mm:ss zzzz</FailedLoginRegexTimestampFormat>
+	<SuccessfulLoginRegex></SuccessfulLoginRegex>
+	<PlatformRegex>Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>

@@ -1,0 +1,40 @@
+<!--
+BeyondTrust Remote Support and Privileged Remote Access logins, from syslog
+
+The appliance sends syslog messages, so this needs a syslog server that writes them to a file on this computer.
+IPBan blocks on the computer it runs on, so use this where the ban list also reaches the firewall in front of the appliance.
+Change the path below to the file of the syslog server.
+
+Failed login:
+Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=support.example.com;status=failure;reason=failed;target=web/login;when=1738778086;who=John Smith(jsmith) using password;who_ip=1.2.3.4
+
+Successful login:
+Jan  5 10:11:12 example_host BG[1234]: 1234:01:01:event=login;site=support.example.com;status=success;target=web/login;when=1738778086;who=John Smith(jsmith) using password;who_ip=1.2.3.4
+
+The fields can be in any order. The signs = ; and \ in a value have a \ before them, so a value never looks like a field.
+With LDAP, RADIUS or Kerberos there can be a failed line before a successful local login.
+-->
+<LogFile>
+	<Id>BeyondTrust</Id>
+	<Source>BeyondTrust</Source>
+	<PathAndMask>
+		/var/log/beyondtrust*.log
+		C:/Logs/BeyondTrust/*.log
+	</PathAndMask>
+	<FailedLoginRegex>
+		<![CDATA[
+			^(?=[^\n]*\bevent=login(?:;|\s|$))(?=[^\n]*\bstatus=(?<log>failure)(?:;|\s|$))(?![^\n]*\breason=change_password\b)
+			(?:(?=[^\n]*\bwho=(?:[^;\n\\\(]|\\[^\n])*\((?<username>[^\)\n]*)\)))?[^\n]*\bwho_ip=(?<ipaddress>[0-9a-f\.:]+)
+		]]>
+	</FailedLoginRegex>
+	<SuccessfulLoginRegex>
+		<![CDATA[
+			^(?=[^\n]*\bevent=login(?:;|\s|$))(?=[^\n]*\bstatus=success(?:;|\s|$))
+			(?:(?=[^\n]*\bwho=(?:[^;\n\\\(]|\\[^\n])*\((?<username>[^\)\n]*)\)))?[^\n]*\bwho_ip=(?<ipaddress>[0-9a-f\.:]+)
+		]]>
+	</SuccessfulLoginRegex>
+	<PlatformRegex>Windows|Linux</PlatformRegex>
+	<PingInterval>10000</PingInterval>
+	<MaxFileSize>0</MaxFileSize>
+	<FailedLoginThreshold>0</FailedLoginThreshold>
+</LogFile>
