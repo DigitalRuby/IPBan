@@ -6,6 +6,7 @@ Copyright (c) 2012-present Digital Ruby, LLC - https://ipban.com
 Coverage tests for the TempFile helper.
 */
 
+using System;
 using System.IO;
 
 using DigitalRuby.IPBanCore;
@@ -81,6 +82,49 @@ namespace DigitalRuby.IPBanTests
                 ClassicAssert.IsTrue(File.Exists(path));
             }
             // dispose should attempt deletion; dispose did not throw
+        }
+
+        [Test]
+        public void TempDirectory_IsUniquePerProcess()
+        {
+            Assert.That(Path.GetFileName(TempFile.TempDirectory), Does.EndWith("_" + Environment.ProcessId));
+            Assert.That(Directory.Exists(TempFile.TempDirectory), Is.True);
+        }
+
+        [Test]
+        public void DeleteStaleDirectories_OnlyDeletesDirectoriesOfDeadProcesses()
+        {
+            string parent = Path.Combine(Path.GetTempPath(), "ipban_tempfile_" + Guid.NewGuid().ToString("N"));
+            string dead = Path.Combine(parent, "ABC_" + int.MaxValue); // not a possible process id
+            string running = Path.Combine(parent, "ABC_" + Environment.ProcessId);
+            string notProcessId = Path.Combine(parent, "ABC_other");
+            string otherPrefix = Path.Combine(parent, "DEF_" + int.MaxValue);
+            try
+            {
+                foreach (string directory in new[] { dead, running, notProcessId, otherPrefix })
+                {
+                    Directory.CreateDirectory(directory);
+                    File.WriteAllText(Path.Combine(directory, "file.tmp"), "x");
+                }
+
+                TempFile.DeleteStaleDirectories(parent, "ABC_");
+
+                Assert.That(Directory.Exists(dead), Is.False);
+                Assert.That(Directory.Exists(running), Is.True);
+                Assert.That(Directory.Exists(notProcessId), Is.True);
+                Assert.That(Directory.Exists(otherPrefix), Is.True);
+            }
+            finally
+            {
+                Directory.Delete(parent, true);
+            }
+        }
+
+        [Test]
+        public void DeleteStaleDirectories_MissingParentDoesNotThrow()
+        {
+            string missing = Path.Combine(Path.GetTempPath(), "ipban_missing_" + Guid.NewGuid().ToString("N"));
+            Assert.DoesNotThrow(() => TempFile.DeleteStaleDirectories(missing, "ABC_"));
         }
     }
 }
