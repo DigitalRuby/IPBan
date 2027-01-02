@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -40,8 +42,12 @@ public sealed class TempFile : IDisposable
         var hashBytes = MD5.HashData(System.Text.Encoding.UTF8.GetBytes(exeLoc));
         var hashString = Convert.ToHexString(hashBytes);
         
-        TempDirectory = Path.Combine(tempFolder, hashString);
+        // the directory must be unique per process, on a service restart the old process can still be exiting, and
+        // deleting its temp directory, after the new process has started writing files
+        string prefix = hashString + "_";
+        TempDirectory = Path.Combine(tempFolder, prefix + Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
         DeleteTempDirectory();
+        DeleteStaleDirectories(tempFolder, prefix);
         Directory.CreateDirectory(TempDirectory);
         AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteTempDirectory();
     }
@@ -102,6 +108,55 @@ public sealed class TempFile : IDisposable
     public static string GetTempFileName()
     {
         return Path.Combine(TempDirectory, Guid.NewGuid().ToString("N") + ".tmp");
+    }
+
+    /// <summary>
+    /// Delete directories left behind by processes that are no longer running
+    /// </summary>
+    /// <param name="parentDirectory">Directory to search</param>
+    /// <param name="prefix">Directory name prefix, only directories named with this prefix followed by a process id are considered</param>
+    public static void DeleteStaleDirectories(string parentDirectory, string prefix)
+    {
+        try
+        {
+            foreach (string directory in Directory.GetDirectories(parentDirectory, prefix + "*"))
+            {
+                if (int.TryParse(Path.GetFileName(directory)[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int processId) &&
+                    !IsProcessRunning(processId))
+                {
+                    try
+                    {
+                        Directory.Delete(directory, true);
+                    }
+                    catch
+                    {
+                        // in use or no access, try again next time
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // cleanup is best effort
+        }
+    }
+
+    private static bool IsProcessRunning(int processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById(processId);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch
+        {
+            // unable to determine, assume running
+            return true;
+        }
     }
 
     /// <summary>
