@@ -12,11 +12,11 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x64_4_2_0.zip",
-            "hash": "d5a2fcd05a71bcb6d249e766b1f0708332139b10b4f6e1d1fef3b4fd8c0b4296"
+            "hash": "e2011c24799c8905f3203ab5dcd4a76496883f9701ec3bfd52dbd5080fb733d1"
         },
         "32bit": {
             "url": "https://github.com/DigitalRuby/IPBan/releases/download/4.2.0/IPBan-Windows-x86_4_2_0.zip",
-            "hash": "4046a82d2ea38c40007fc732f2ca96efb6be208861fd63184c23aa20e29952d9"
+            "hash": "2810d1364ed7e61a757da64192cc904e91505fb52a8c2a083553f564d21d0b44"
         }
     },
     "post_install": [
