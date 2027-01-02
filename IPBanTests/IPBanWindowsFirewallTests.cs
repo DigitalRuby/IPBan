@@ -36,6 +36,22 @@ namespace DigitalRuby.IPBanTests
             Assert.DoesNotThrow(() => IPBanWindowsFirewall.ReleaseRule(null));
         }
 
+        [TestCase("1.2.3.4", "1.2.3.4", true)]
+        [TestCase("1.2.3.4/255.255.255.255,10.0.0.0/255.255.255.0", "10.0.0.0/24,1.2.3.4", true)]
+        [TestCase("1.2.3.4-1.2.3.9", "1.2.3.4-1.2.3.9", true)]
+        [TestCase("2001:db8::/32", "2001:db8::/32", true)]
+        [TestCase("*", "*", true)]
+        [TestCase("1.2.3.4,1.2.3.5", "1.2.3.4", false)]
+        [TestCase("10.0.0.0/255.255.255.0", "10.0.0.0/25", false)]
+        [TestCase("*", "1.2.3.4", false)]
+        [TestCase("LocalSubnet", "1.2.3.4", false)]
+        [TestCase("", "", false)]
+        [TestCase(null, "1.2.3.4", false)]
+        public void RemoteAddressesEqual_ComparesContentNotNotation(string addresses1, string addresses2, bool expected)
+        {
+            ClassicAssert.AreEqual(expected, IPBanWindowsFirewall.RemoteAddressesEqual(addresses1, addresses2));
+        }
+
         [Test]
         public void RuleList_DisposeIsIdempotent()
         {

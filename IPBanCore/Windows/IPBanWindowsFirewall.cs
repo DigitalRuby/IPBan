@@ -142,6 +142,42 @@ namespace DigitalRuby.IPBanCore
         }
         // **********************************************************************************************************************************
 
+        /// <summary>
+        /// Check whether two comma separated remote address lists contain the same ip addresses, regardless of order or
+        /// notation. Windows reports 1.2.3.4 as 1.2.3.4/255.255.255.255, so the strings cannot be compared directly.
+        /// </summary>
+        /// <param name="addresses1">First list</param>
+        /// <param name="addresses2">Second list</param>
+        /// <returns>True if both lists are the same, false if they differ or contain an entry that is not an ip address or range</returns>
+        public static bool RemoteAddressesEqual(string addresses1, string addresses2)
+        {
+            if (string.IsNullOrWhiteSpace(addresses1) || string.IsNullOrWhiteSpace(addresses2))
+            {
+                return false;
+            }
+            else if (addresses1 == addresses2)
+            {
+                return true;
+            }
+            return TryParseRanges(addresses1, out HashSet<IPAddressRange> ranges1) &&
+                TryParseRanges(addresses2, out HashSet<IPAddressRange> ranges2) &&
+                ranges1.SetEquals(ranges2);
+
+            static bool TryParseRanges(string addresses, out HashSet<IPAddressRange> ranges)
+            {
+                ranges = [];
+                foreach (string address in addresses.Split(','))
+                {
+                    if (!IPAddressRange.TryParse(address, out IPAddressRange range))
+                    {
+                        return false;
+                    }
+                    ranges.Add(range);
+                }
+                return true;
+            }
+        }
+
         private static string CreateRuleStringForIPAddresses(IReadOnlyList<string> ipAddresses, int index, int count)
         {
             if (count == 0 || index >= ipAddresses.Count)
@@ -216,7 +252,11 @@ namespace DigitalRuby.IPBanCore
                         PortRange[] allowedPortsArray = (allowedPorts?.ToArray());
                         if (allowedPortsArray != null && allowedPortsArray.Length != 0)
                         {
-                            rule.Protocol = (int)NetFwIPProtocol.TCP;
+                            // assigning any property of an existing rule commits the entire rule, so skip values that have not changed
+                            if (ruleNeedsToBeAdded || rule.Protocol != (int)NetFwIPProtocol.TCP)
+                            {
+                                rule.Protocol = (int)NetFwIPProtocol.TCP;
+                            }
                             string localPorts;
                             if (action == NetFwAction.Block)
                             {
@@ -226,13 +266,19 @@ namespace DigitalRuby.IPBanCore
                             {
                                 localPorts = IPBanFirewallUtility.GetPortRangeStringAllow(allowedPortsArray);
                             }
-                            rule.LocalPorts = localPorts;
+                            if (ruleNeedsToBeAdded || rule.LocalPorts != localPorts)
+                            {
+                                rule.LocalPorts = localPorts;
+                            }
                         }
                         else
                         {
                             try
                             {
-                                rule.Protocol = (int)NetFwIPProtocol.Any;
+                                if (ruleNeedsToBeAdded || rule.Protocol != (int)NetFwIPProtocol.Any)
+                                {
+                                    rule.Protocol = (int)NetFwIPProtocol.Any;
+                                }
                             }
                             catch
                             {
@@ -249,7 +295,11 @@ namespace DigitalRuby.IPBanCore
                                 }
                             }
                         }
-                        rule.RemoteAddresses = (remoteIPAddresses == "0.0.0.0/0,::/0" ? "*" : remoteIPAddresses);
+                        string newRemoteAddresses = (remoteIPAddresses == "0.0.0.0/0,::/0" ? "*" : remoteIPAddresses);
+                        if (ruleNeedsToBeAdded || !RemoteAddressesEqual(rule.RemoteAddresses, newRemoteAddresses))
+                        {
+                            rule.RemoteAddresses = newRemoteAddresses;
+                        }
                     }
                     catch (Exception ex)
                     {
